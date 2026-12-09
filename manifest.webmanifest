@@ -1,17 +1,38 @@
 {
-  "name": "فول محمود رواش",
-  "short_name": "فول محمود رواش",
-  "description": "منيو فول محمود رواش واطلب على واتساب",
+  "id": "/",
+  "name": "فول محمود رواش — اطلب أونلاين",
+  "short_name": "رواش",
+  "description": "منيو فول محمود رواش كامل، اطلب توصيل أو استلام، وادفع كاش عند الاستلام أو كارت أونلاين.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "theme_color": "#963922",
+  "background_color": "#faf5ec",
+  "categories": ["food", "shopping", "lifestyle"],
+  "prefer_related_applications": false,
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "المنيو",
+      "short_name": "المنيو",
+      "description": "افتح منيو الأصناف والأسعار",
+      "url": "/#menu",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "رشّحلي",
+      "short_name": "رشّحلي",
+      "description": "اقتراح أصناف حسب اللي تحبه أو ميزانيتك",
+      "url": "/#sug",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }
