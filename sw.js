@@ -1,16 +1,16 @@
 /* Rawash service worker: keeps the app shell and the menu on the phone so the
  * app opens (and still shows the menu) with no connection. The payment Worker
  * and EasyKash are other origins and are never cached. */
-var CACHE = 'rawash-v20';
+var CACHE = 'rawash-v21';
 
 // Without these the app cannot start, so a failure here should fail the install.
-var CORE = ['./', 'index.html', 'style.css', 'app.js', 'pay-config.js', 'manifest.webmanifest'];
+var CORE = ['./', 'index.html', 'style.css', 'app.js', 'pay-config.js', 'manifest.webmanifest', 'status.html'];
 
 // Needed for a useful offline menu, but a hiccup here must not stop the install:
 // whatever misses now gets cached the first time it is fetched.
 var REST = [
   'menu.json', 'areas.js', 'areageo.js',
-  'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png',
+  'icon-192.png', 'icon-512.png', 'maskable-192.png', 'maskable-512.png', 'apple-touch-icon.png',
   'hero.jpg', 'p4.jpg', 'p2.jpg', 'p22.jpg', 'p9.jpg', 'p25.jpg'
 ];
 
@@ -43,6 +43,8 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return; // payment Worker / EasyKash / Maps stay out of the cache
+  // Order status and the kitchen board must never come from the cache.
+  if (url.pathname.indexOf('/api/') === 0 || url.pathname.indexOf('/worker/') === 0) return;
 
   // Opening the app, including the home-screen start_url with ?source=pwa:
   // network first, then the cached shell.
