@@ -244,6 +244,65 @@
     try { fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ t: TOKEN, consent: true, name: $('name').value, phone: $('phone').value, branch: $('branch').value, mode: mode + ' / ' + pay, address: mode === 'توصيل' ? $('address').value + (geo ? ' | https://www.google.com/maps?q=' + geo.lat.toFixed(5) + ',' + geo.lon.toFixed(5) : '') : '', items: items, total: s.t, notes: $('notes').value }), keepalive: true }); } catch (e) {}
   }
   function onSent() { var s = totals(); if (!s.n) return; sendToSheet(s); last = { lines: s.lines.map(function (l) { return { k: l.k, name: l.name, price: l.price, qty: l.qty, prov: l.prov }; }) }; store(LKEY, last); saveProf(); }
+
+  /* ---- order number: every order gets one, cash orders too ---- */
+  function apiBase() { return String(PAYCFG.api || '').replace(/\/+$/, ''); }
+  function copyText(t) {
+    function ok() { toast('اتنسخ'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, function () { toast(t); }); return; }
+    var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { toast(t); } a.remove();
+  }
+  function showOrderOk(j) {
+    var box = $('orderok'); if (!box) return;
+    box.textContent = '';
+    box.appendChild(el('b', '', 'طلبك رقم ' + ar(j.number)));
+    box.appendChild(el('span', '', j.mode === 'delivery' ? ' — توصيل ' + (j.area || '') : ' — استلام من الفرع'));
+    box.appendChild(el('span', 'oksum', ' الإجمالي ' + ar(j.total) + ' ج'));
+    var a = el('a', 'oklink', 'تابع حالة الطلب');
+    a.href = j.statusUrl; a.rel = 'noopener';
+    box.appendChild(a);
+    var c = el('button', 'okcopy', 'انسخ رقم الطلب'); c.type = 'button';
+    c.onclick = function () { copyText(String(j.number)); };
+    box.appendChild(c);
+    box.hidden = false;
+    try { store('rawash.order.v1', j); } catch (e) {}
+    lastOrderLink();
+  }
+  function lastOrderLink() {
+    var p = $('lastorder'); if (!p) return;
+    var j = null; try { j = load('rawash.order.v1', null); } catch (e) {}
+    if (!j || !j.statusUrl) { p.hidden = true; return; }
+    p.textContent = '';
+    p.appendChild(document.createTextNode('آخر طلب ليك رقم ' + ar(j.number) + ' — '));
+    var a = el('a', '', 'تابع حالته');
+    a.href = j.statusUrl; a.rel = 'noopener';
+    p.appendChild(a);
+    p.hidden = false;
+  }
+  /* The WhatsApp message is the order the restaurant acts on today. The number is
+     a record on top of it: if this call fails the customer still has WhatsApp. */
+  function placeOrder(s) {
+    var api = apiBase(); if (!api || !s.n) return;
+    var body = {
+      branch: $('branch').value,
+      mode: mode === 'توصيل' ? 'delivery' : 'pickup',
+      area: mode === 'توصيل' ? $('area').value : '',
+      items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
+      customer: {
+        name: $('name').value.trim(), phone: $('phone').value.trim(),
+        address: $('address').value.trim(), notes: $('notes').value.trim(),
+        geo: geo ? { lat: geo.lat, lon: geo.lon } : null
+      },
+      pay: pay === 'إنستاباي أو محفظة' ? 'instapay' : 'cash'
+    };
+    try {
+      fetch(api + '/api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (o) { if (o.ok && o.j && o.j.number) showOrderOk(o.j); })
+        .catch(function () {});
+    } catch (e) {}
+  }
   function reorderBtn() {
     var b = $('reorder'); var s = totals();
     if (last && last.lines && last.lines.length && !s.n) { var n = 0; last.lines.forEach(function (l) { n += l.qty; }); b.hidden = false; b.textContent = 'اطلب تاني زي آخر مرة (' + ar(n) + ' أصناف)'; } else b.hidden = true;
@@ -279,7 +338,7 @@
   $('paycopy').onclick = function () { var n = '01001844656'; function ok() { toast('اتنسخ الرقم'); } if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(n).then(ok, function () { toast(n); }); else { var t = document.createElement('textarea'); t.value = n; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast(n); } t.remove(); } };
   $('send').addEventListener('click', function (e) {
     if (pay === ONLINE) { e.preventDefault(); payOnline(); return; }
-    if (!ready()) { e.preventDefault(); toast('اكتب العنوان الأول'); $('address').focus(); return; } onSent();
+    if (!ready()) { e.preventDefault(); toast('اكتب العنوان الأول'); $('address').focus(); return; } placeOrder(totals()); onSent();
   });
   if (ENDPOINT) $('consent-w').hidden = false;
   $('reorder').onclick = function () { if (!last) return; last.lines.forEach(function (l) { cart[l.k] = { name: l.name, price: l.price, qty: l.qty, prov: l.prov }; }); store(KEY, cart); refresh(); $('sheet').hidden = false; };
@@ -308,6 +367,7 @@
   window.addEventListener('appinstalled', function () { hideInstallUi(); store('rawash.bar', true); toast('اتثبت على الشاشة ✓'); });
   if (navigator.share) { $('share').hidden = false; $('share').onclick = function () { navigator.share({ title: 'فول محمود رواش', text: 'منيو فول محمود رواش واطلب على واتساب', url: location.href.split('#')[0] }).catch(function () {}); }; }
 
+  lastOrderLink();
   ['name', 'phone', 'address', 'email'].forEach(function (id) { if (prof[id] && $(id)) $(id).value = prof[id]; });
   if (prof.branch) $('branch').value = prof.branch;
   Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (x) { x.classList.toggle('on', x.dataset.m === mode); });
