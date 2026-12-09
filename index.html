@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>فول محمود رواش | اطلب أونلاين</title>
-<meta name="description" content="منيو فول محمود رواش، أصل الحكاية من سنة ١٩١٤. اطلب على واتساب.">
+<meta name="description" content="منيو فول محمود رواش كامل، أصل الحكاية من سنة ١٩١٤. اطلب توصيل أو استلام، وادفع كاش عند الاستلام أو كارت أونلاين.">
+<meta name="application-name" content="فول محمود رواش">
+<meta name="color-scheme" content="light">
 <meta name="theme-color" content="#963922">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="فول محمود رواش">
@@ -102,6 +105,7 @@
     <div class="seg" id="payseg" role="group" aria-label="طريقة الدفع">
       <button type="button" data-p="كاش عند الاستلام" class="on">كاش عند الاستلام</button>
       <button type="button" data-p="إنستاباي أو محفظة">إنستاباي أو محفظة (نفس الرقم)</button>
+      <button type="button" data-p="اونلاين (كارت أو محفظة)" id="pay-online" hidden>ادفع أونلاين (كارت أو محفظة)</button>
     </div>
     <div class="payinfo" id="payinfo" hidden>
       <p><b>ابعت الطلب الأول من غير ما تحوّل.</b> المطعم هيأكد الطلب ويقولك رسوم التوصيل والإجمالي النهائي على واتساب، وبعدها حوّل المبلغ ده بالظبط على إنستاباي أو محفظة (فودافون كاش وغيرها) للرقم ده:</p>
@@ -130,6 +134,9 @@
     <label class="field">رقم الموبايل
       <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
     </label>
+    <label class="field" id="email-f" hidden>الإيميل (لإيصال الدفع)
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
+    </label>
     <label class="field" id="addr-f">عمارة / دور / علامة مميزة (اختياري لو حددت موقعك)
       <input id="address" type="text" autocomplete="street-address" placeholder="مثلاً: عمارة ٥ الدور ٣ جنب الصيدلية">
     </label>
@@ -137,13 +144,16 @@
       <textarea id="notes" rows="2" placeholder="مثلاً: من غير شطة، زيادة طحينة"></textarea>
     </label>
     <label class="consent" id="consent-w" hidden><input type="checkbox" id="consent"><span>بالضغط على إرسال أنت موافق إن المطعم يحفظ اسمك ورقمك وعنوانك وطلبك علشان يجهز الطلب ويتواصل معاك.</span></label>
+    <p class="muted" id="paymsg" hidden></p>
     <a class="send" id="send" href="#" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>
     <button type="button" class="clear" id="clear">فضّي الطلب</button>
     <p class="muted">هيفتح واتساب برسالة جاهزة. الطلب بيتأكد من المطعم بعد ما يستلم الرسالة. رسوم التوصيل حسب المنطقة اللي بتختارها، والمطعم بيأكد الإجمالي النهائي معاك. بياناتك محفوظة على موبايلك بس.</p>
+    <p class="muted">لو اخترت الدفع أونلاين، بتدفع على صفحة EasyKash (كارت أو محفظة)، والطلب بيتسجل مدفوع لوحده. رسوم EasyKash (٥ جنيه) بتتضاف على صفحة الدفع.</p>
   </div>
 </div>
+<script src="pay-config.js?v=19"></script>
 <script src="areas.js?v=18"></script>
 <script src="areageo.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
