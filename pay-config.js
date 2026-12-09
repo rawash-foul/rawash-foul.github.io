@@ -10,6 +10,6 @@
  *                         delivery fee to the driver in cash
  */
 window.RAWASH_PAY = {
-  api: '',
+  api: 'https://rawash-pay.karimanpary.workers.dev',
   deliveryOnline: true
 };
