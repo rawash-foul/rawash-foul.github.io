@@ -9,6 +9,9 @@
   var cart = load(KEY, {}), prof = load(PKEY, { mode: 'توصيل' }), last = load(LKEY, null);
   var ENDPOINT = '', TOKEN = '';
   var pay = 'كاش عند الاستلام';
+  var ONLINE = 'اونلاين (كارت أو محفظة)';
+  var PAYCFG = window.RAWASH_PAY || {};
+  var PREFT = 'rawash.payref.v1';
   var lastBranch = null, geo = null, data, hotline, steppers = [], mode = prof.mode || 'توصيل';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -128,12 +131,113 @@
   }
   function buildLink() {
     var s = totals(); var a = $('send');
-    a.href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent(orderText(s.lines, s.t));
+    var online = pay === ONLINE;
+    if (online) { a.href = '#'; a.removeAttribute('target'); }
+    else { a.href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent(orderText(s.lines, s.t)); a.target = '_blank'; }
     var ok = ready(); a.classList.toggle('dis', !ok);
-    a.textContent = s.n && mode === 'توصيل' && !$('area').value ? 'اختار المنطقة الأول' : s.n && mode === 'توصيل' && !geo && !$('address').value.trim() ? 'حدد موقعك أو اكتب العنوان' : 'ابعت الطلب على واتساب';
+    if (online) {
+      var chk = payReady();
+      a.textContent = !s.n ? 'اختار حاجة من المنيو' : chk.ok ? 'ادفع ' + ar(payTotal()) + ' ج أونلاين' : (chk.why || 'الدفع الأونلاين مش متاح دلوقتي');
+    } else {
+      a.textContent = s.n && mode === 'توصيل' && !$('area').value ? 'اختار المنطقة الأول' : s.n && mode === 'توصيل' && !geo && !$('address').value.trim() ? 'حدد موقعك أو اكتب العنوان' : 'ابعت الطلب على واتساب';
+    }
     $('addr-f').hidden = mode !== 'توصيل'; $('area-f').hidden = mode !== 'توصيل';
+    var ef = $('email-f'); if (ef) ef.hidden = !online;
   }
-  function saveProf() { store(PKEY, { mode: mode, name: $('name').value, phone: $('phone').value, address: $('address').value, branch: $('branch').value, area: $('area').value }); }
+
+  /* ---- online payment: the site asks the Worker, the Worker talks to EasyKash ---- */
+  function deliveryOnline() { return PAYCFG.deliveryOnline !== false; }
+  function payTotal() { var s = totals(), fe = areaFee(); return Math.round(s.t + (mode === 'توصيل' && deliveryOnline() && fe ? fe : 0)); }
+  function payMsg(txt, linkHref, linkText) {
+    var p = $('paymsg'); if (!p) return;
+    p.textContent = '';
+    if (!txt) { p.hidden = true; return; }
+    p.appendChild(document.createTextNode(txt));
+    if (linkHref) { p.appendChild(document.createTextNode(' ')); var a = el('a', '', linkText || 'افتح واتساب'); a.href = linkHref; a.target = '_blank'; a.rel = 'noopener'; p.appendChild(a); }
+    p.hidden = false;
+  }
+  function payReady() {
+    var s = totals();
+    if (!s.n) return { ok: false, why: 'اختار حاجة من المنيو' };
+    if (!PAYCFG.api) return { ok: false, why: 'الدفع الأونلاين لسه مش متظبط' };
+    if (s.prov) return { ok: false, why: 'في أصناف سعرها لسه مبدئي (منيو أبريل)، فالسعر مش نهائي. ابعت الطلب على واتساب والمطعم يأكد.' };
+    if (mode === 'توصيل' && $('area').value === '__ask') return { ok: false, why: 'منطقتك مش في القايمة فمش عارفين رسوم التوصيل. ابعت الطلب على واتساب.' };
+    if (!ready()) return { ok: false, why: 'كمّل اسمك ورقمك وعنوانك الأول' };
+    var em = ($('email') || {}).value || '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.trim())) return { ok: false, why: 'اكتب إيميل صح — EasyKash بيبعت الإيصال عليه' };
+    return { ok: true };
+  }
+  function payOnline() {
+    var chk = payReady();
+    if (!chk.ok) { toast(chk.why); payMsg(chk.why); return; }
+    var s = totals(), a = $('send');
+    var body = {
+      branch: $('branch').value,
+      mode: mode === 'توصيل' ? 'delivery' : 'pickup',
+      area: mode === 'توصيل' ? $('area').value : '',
+      items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
+      customer: {
+        name: $('name').value.trim(), phone: $('phone').value.trim(), email: (($('email') || {}).value || '').trim(),
+        address: $('address').value.trim(), notes: $('notes').value.trim(),
+        geo: geo ? { lat: geo.lat, lon: geo.lon } : null
+      }
+    };
+    a.classList.add('dis'); a.textContent = 'بيجهز الدفع...'; payMsg('بنفتح صفحة الدفع...');
+    fetch(PAYCFG.api + '/api/create-payment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        if (!o.ok || !o.j || !o.j.redirectUrl) throw new Error((o.j && (o.j.message || o.j.error)) || 'مقدرناش نجهز الدفع');
+        try { localStorage.setItem(PREFT, o.j.ref); } catch (e) {}
+        saveProf();
+        location.href = o.j.redirectUrl;
+      })
+      .catch(function (e) {
+        a.classList.remove('dis'); buildLink();
+        payMsg('الدفع الأونلاين مش شغال دلوقتي (' + ((e && e.message) || '') + '). تقدر تبعت الطلب على واتساب عادي.');
+      });
+  }
+  function payRefFromUrl() {
+    var m = (location.search || '').match(/[?&](?:pay|customerReference)=([^&]+)/);
+    if (!m) return '';
+    return decodeURIComponent(m[1].split(/[?&#]/)[0]).replace(/[^0-9]/g, '');
+  }
+  function payDone(o, ref) {
+    try { localStorage.removeItem(PREFT); } catch (e) {}
+    cart = {}; store(KEY, cart); refresh();
+    $('sheet').hidden = false;
+    var wa = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، دفعت أونلاين طلب رقم ' + ref + (o && o.amount ? ' بمبلغ ' + o.amount + ' ج' : '') + '.');
+    payMsg('تم الدفع ✓ طلبك رقم ' + ar(ref) + ' وصل المطعم وهيتجهز. لو حصل أي حاجة كلمنا على واتساب بالرقم ده.', wa, 'واتساب');
+    try { if (navigator.vibrate) navigator.vibrate([15, 40, 15]); } catch (e) {}
+  }
+  function checkReturn() {
+    var ref = payRefFromUrl();
+    if (!ref) { try { ref = localStorage.getItem(PREFT) || ''; } catch (e) {} }
+    if (!ref || !PAYCFG.api) return;
+    var tries = 0, stop = false;
+    payMsg('بنتأكد من الدفع...');
+    (function ask() {
+      if (stop) return;
+      tries++;
+      fetch(PAYCFG.api + '/api/status?ref=' + encodeURIComponent(ref))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.status === 'paid') {
+            stop = true; payDone(j.order || {}, ref);
+            try { history.replaceState(null, '', location.pathname); } catch (e) {}
+            return;
+          }
+          if (j && (j.status === 'failed' || j.status === 'refunded')) {
+            stop = true;
+            payMsg('الدفع متمّش (رقم الطلب ' + ar(ref) + '). جرّب تاني، أو ابعت الطلب على واتساب عادي.');
+            return;
+          }
+          if (tries < 8) { setTimeout(ask, 4000); return; }
+          payMsg('لسه بنتأكد من الدفع (رقم الطلب ' + ar(ref) + '). لو اتخصم منك المبلغ، ابعت الرقم ده على واتساب.');
+        })
+        .catch(function () { if (tries < 3) setTimeout(ask, 5000); });
+    })();
+  }
+  function saveProf() { store(PKEY, { mode: mode, name: $('name').value, phone: $('phone').value, address: $('address').value, branch: $('branch').value, area: $('area').value, email: (($('email') || {}).value || '') }); }
   function sendToSheet(s) {
     if (!ENDPOINT || !$('consent').checked) return;
     var items = s.lines.map(function (l) { return l.qty + ' × ' + l.name + (l.prov ? ' (سعر مبدئي)' : ''); }).join('\n');
@@ -169,11 +273,14 @@
   $('close-cart').onclick = function () { $('sheet').hidden = true; };
   $('sheet').onclick = function (e) { if (e.target === $('sheet')) $('sheet').hidden = true; };
   $('clear').onclick = function () { cart = {}; store(KEY, cart); refresh(); };
-  ['branch', 'name', 'phone', 'address', 'notes'].forEach(function (id) { $(id).addEventListener('input', function () { buildLink(); saveProf(); }); $(id).addEventListener('change', function () { buildLink(); saveProf(); }); });
+  ['branch', 'name', 'phone', 'address', 'notes', 'email'].forEach(function (id) { $(id).addEventListener('input', function () { buildLink(); saveProf(); }); $(id).addEventListener('change', function () { buildLink(); saveProf(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) { b.onclick = function () { mode = b.dataset.m; Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (x) { x.classList.toggle('on', x === b); }); saveProf(); buildLink(); }; });
-  Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (b) { b.onclick = function () { pay = b.dataset.p; Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (x) { x.classList.toggle('on', x === b); }); $('payinfo').hidden = pay !== 'إنستاباي أو محفظة'; buildLink(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (b) { b.onclick = function () { pay = b.dataset.p; Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (x) { x.classList.toggle('on', x === b); }); $('payinfo').hidden = pay !== 'إنستاباي أو محفظة'; payMsg(''); buildLink(); }; });
   $('paycopy').onclick = function () { var n = '01001844656'; function ok() { toast('اتنسخ الرقم'); } if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(n).then(ok, function () { toast(n); }); else { var t = document.createElement('textarea'); t.value = n; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast(n); } t.remove(); } };
-  $('send').addEventListener('click', function (e) { if (!ready()) { e.preventDefault(); toast('اكتب العنوان الأول'); $('address').focus(); return; } onSent(); });
+  $('send').addEventListener('click', function (e) {
+    if (pay === ONLINE) { e.preventDefault(); payOnline(); return; }
+    if (!ready()) { e.preventDefault(); toast('اكتب العنوان الأول'); $('address').focus(); return; } onSent();
+  });
   if (ENDPOINT) $('consent-w').hidden = false;
   $('reorder').onclick = function () { if (!last) return; last.lines.forEach(function (l) { cart[l.k] = { name: l.name, price: l.price, qty: l.qty, prov: l.prov }; }); store(KEY, cart); refresh(); $('sheet').hidden = false; };
   $('q').addEventListener('input', search);
@@ -181,13 +288,27 @@
   window.addEventListener('scroll', function () { $('top').hidden = window.scrollY < 700; }, { passive: true });
   function net() { $('offline').hidden = navigator.onLine !== false; } window.addEventListener('online', net); window.addEventListener('offline', net); net();
 
-  var deferred, standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; $('install').hidden = false; });
-  $('install').onclick = function () { if (deferred) { deferred.prompt(); deferred = null; $('install').hidden = true; } };
-  window.addEventListener('appinstalled', function () { $('install').hidden = true; $('getapp').hidden = true; });
+  var deferred, standalone = ['standalone', 'minimal-ui', 'fullscreen'].some(function (m) { return window.matchMedia('(display-mode: ' + m + ')').matches; }) || navigator.standalone;
+  function hideInstallUi() { $('install').hidden = true; $('getapp').hidden = true; var b = document.querySelector('.installbar'); if (b) b.remove(); }
+  function askInstall() {
+    if (!deferred) { showGuide(); return; }
+    var d = deferred; deferred = null;
+    d.prompt();
+    if (d.userChoice && d.userChoice.then) d.userChoice.then(function (c) { if (c && c.outcome === 'accepted') { hideInstallUi(); toast('بيتثبت...'); } });
+    $('install').hidden = true;
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    if (standalone) return;
+    $('install').hidden = false;
+    var go = document.querySelector('.installbar .go');
+    if (go) { go.textContent = 'ثبّت'; go.onclick = askInstall; }
+  });
+  $('install').onclick = askInstall;
+  window.addEventListener('appinstalled', function () { hideInstallUi(); store('rawash.bar', true); toast('اتثبت على الشاشة ✓'); });
   if (navigator.share) { $('share').hidden = false; $('share').onclick = function () { navigator.share({ title: 'فول محمود رواش', text: 'منيو فول محمود رواش واطلب على واتساب', url: location.href.split('#')[0] }).catch(function () {}); }; }
 
-  ['name', 'phone', 'address'].forEach(function (id) { if (prof[id]) $(id).value = prof[id]; });
+  ['name', 'phone', 'address', 'email'].forEach(function (id) { if (prof[id] && $(id)) $(id).value = prof[id]; });
   if (prof.branch) $('branch').value = prof.branch;
   Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (x) { x.classList.toggle('on', x.dataset.m === mode); });
 
@@ -341,7 +462,7 @@
   }
   $('guide-x').onclick = function () { $('guide').hidden = true; };
   $('guide').onclick = function (e) { if (e.target === $('guide')) $('guide').hidden = true; };
-  $('guide-install').onclick = function () { if (deferred) { deferred.prompt(); deferred = null; } $('guide').hidden = true; };
+  $('guide-install').onclick = function () { $('guide').hidden = true; if (deferred) askInstall(); };
 
   /* feedback to WhatsApp */
   var rating = 0, sb = $('stars');
@@ -352,11 +473,14 @@
   }
   ['fb-text', 'fb-name'].forEach(function (id) { $(id).addEventListener('input', fb); }); fb();
 
+  var payOnlineBtn = $('pay-online');
+  if (payOnlineBtn) payOnlineBtn.hidden = !PAYCFG.api;
   fetch('menu.json').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
     $('hero-call').href = 'tel:' + hotline;
     render(); indexMenu(); refresh();
+    checkReturn();
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
