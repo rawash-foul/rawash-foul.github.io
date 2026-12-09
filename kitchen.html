@@ -102,12 +102,18 @@ a{color:var(--brand)}
 
   function load() {
     if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; return; }
-    var url = api + '/api/kitchen/orders?pin=' + encodeURIComponent(pin) + (branch ? '&branch=' + encodeURIComponent(branch) : '');
-    fetch(url, { cache: 'no-store' })
+    var url = api + '/api/kitchen/orders' + (branch ? '?branch=' + encodeURIComponent(branch) : '');
+    fetch(url, { cache: 'no-store', headers: { 'x-kitchen-pin': pin } })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (o) {
         if (!o.ok) {
           if (o.j && o.j.error === 'bad_pin') { stop(); gate(true); $('gateerr').hidden = false; return; }
+          if (o.j && o.j.error === 'locked') {
+            stop();
+            var mins = Math.max(1, Math.ceil((o.j.retryAfter || 900) / 60));
+            $('status').textContent = 'الرقم السري اتقفل بعد محاولات غلط. استنى ' + ar(mins) + ' دقيقة أو كلم صاحب المطعم.';
+            return;
+          }
           $('status').textContent = 'مشكلة: ' + ((o.j && (o.j.message || o.j.error)) || 'مش قادرين نجيب الطلبات');
           return;
         }
@@ -203,8 +209,8 @@ a{color:var(--brand)}
     btn.disabled = true;
     fetch(api + '/api/kitchen/stage', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: pin, id: o.id, stage: stage })
+      headers: { 'Content-Type': 'application/json', 'x-kitchen-pin': pin },
+      body: JSON.stringify({ id: o.id, stage: stage })
     })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
