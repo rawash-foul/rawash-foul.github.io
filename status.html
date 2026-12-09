@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حالة الطلب | فول محمود رواش</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#963922">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+:root{--brand:#963922;--bg:#faf5ec;--ink:#2f2320;--muted:#8a6b5e;--line:#e8dccd;--ok:#2e7d32}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top img{width:52px;height:52px;border-radius:14px}
+.top b{color:var(--brand);font-size:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 6px 20px rgba(150,57,34,.06);margin-bottom:14px}
+.num{font-size:15px;color:var(--muted)}
+.num b{display:block;font-size:44px;color:var(--brand);line-height:1.1;letter-spacing:1px}
+.steps{list-style:none;margin:14px 0 0;padding:0}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.steps li:last-child{border:0}
+.dot{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:4px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}
+.steps li.on .dot{background:var(--brand);border-color:var(--brand)}
+.steps li.done .dot{background:var(--ok);border-color:var(--ok)}
+.steps li.on .t{font-weight:700}
+.steps .t{font-size:16px}
+.steps .s{display:block;font-size:13px;color:var(--muted)}
+.items{width:100%;border-collapse:collapse;margin-top:6px}
+.items td{padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.items td:last-child{text-align:left;white-space:nowrap}
+.total{display:flex;justify-content:space-between;font-weight:700;margin-top:10px;font-size:17px}
+.muted{color:var(--muted);font-size:14px}
+a.btn{display:block;text-align:center;background:var(--brand);color:#fff;text-decoration:none;padding:13px;border-radius:14px;font-weight:700;margin-top:6px}
+a.ghost{display:block;text-align:center;border:1px solid var(--line);color:var(--brand);text-decoration:none;padding:12px;border-radius:14px;margin-top:8px;background:#fff}
+.err{background:#fff4f2;border-color:#f0cfc7}
+.stage-note{margin-top:10px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="icon-192.png" alt=""><b>فول محمود رواش</b></div>
+  <div class="card" id="head">
+    <div class="num">رقم الطلب<b id="num">—</b></div>
+    <div class="muted" id="meta"></div>
+  </div>
+  <div class="card" id="body">
+    <p class="muted" id="loading">بنجيب حالة طلبك...</p>
+    <ul class="steps" id="steps" hidden></ul>
+    <p class="stage-note" id="note" hidden></p>
+  </div>
+  <div class="card" id="details" hidden>
+    <table class="items" id="items"></table>
+    <div class="total"><span>الإجمالي</span><span id="total"></span></div>
+    <p class="muted" id="payline"></p>
+  </div>
+  <a class="btn" id="wa" href="#" target="_blank" rel="noopener">كلم المطعم على واتساب</a>
+  <a class="ghost" href="./">رجوع للمنيو</a>
+</div>
+<script src="pay-config.js?v=21"></script>
+<script>
+(function () {
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function $(id) { return document.getElementById(id); }
+  var q = new URLSearchParams(location.search);
+  var token = (q.get('t') || '').trim();
+  var shown = (q.get('n') || '').trim();
+  var api = ((window.RAWASH_PAY || {}).api || '').replace(/\/+$/, '');
+  var hotline = '01280855559';
+
+  function waLink(text) { return 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent(text); }
+  $('wa').href = waLink('أهلاً، بستفسر عن طلب رقم ' + (shown || '؟'));
+
+  if (shown) $('num').textContent = ar(shown);
+
+  var STAGES = [
+    { k: 'received', t: 'استلمنا طلبك', s: 'المطعم شاف الطلب' },
+    { k: 'preparing', t: 'بنحضّره', s: 'الطلب على النار' },
+    { k: 'ready', t: 'جاهز', s: 'مستني الدليفري أو تستلمه' },
+    { k: 'done', t: 'اتسلّم', s: 'بالهنا والشفا' }
+  ];
+
+  function fail(msg) {
+    $('loading').textContent = msg;
+    $('head').classList.add('err');
+  }
+
+  if (!token) { fail('اللينك ناقص. افتح اللينك اللي وصلك مع الطلب، أو كلم المطعم على واتساب.'); return; }
+  if (!api) { fail('متابعة الطلب مش متاحة دلوقتي. كلم المطعم على واتساب وهيقولك الحالة.'); return; }
+
+  function render(o) {
+    $('loading').hidden = true;
+    $('num').textContent = ar(o.number);
+    var when = '';
+    try { when = new Date(o.createdAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'long' }); } catch (e) {}
+    $('meta').textContent = (o.branch || '') + ' — ' + (o.mode === 'delivery' ? 'توصيل ' + (o.area || '') : 'استلام من الفرع') + (when ? ' — ' + when : '');
+
+    var idx = 0;
+    for (var i = 0; i < STAGES.length; i++) if (STAGES[i].k === o.stage) idx = i;
+    if (o.stage === 'cancelled') {
+      $('steps').hidden = true;
+      var n = $('note'); n.hidden = false;
+      n.textContent = 'الطلب ده اتلغى. لو ده مش صح كلم المطعم على واتساب.';
+      return;
+    }
+    var ul = $('steps'); ul.textContent = ''; ul.hidden = false;
+    STAGES.forEach(function (s, i) {
+      var li = document.createElement('li');
+      if (i < idx) li.className = 'done';
+      if (i === idx) li.className = 'on';
+      var dot = document.createElement('span'); dot.className = 'dot'; dot.textContent = i <= idx ? '✓' : '';
+      var box = document.createElement('span');
+      var t = document.createElement('span'); t.className = 't'; t.textContent = s.t;
+      var sub = document.createElement('span'); sub.className = 's'; sub.textContent = s.s;
+      box.appendChild(t); box.appendChild(sub);
+      li.appendChild(dot); li.appendChild(box); ul.appendChild(li);
+    });
+    var note = $('note'); note.hidden = false;
+    note.textContent = o.stage === 'ready' ? (o.mode === 'delivery' ? 'طلبك جاهز ومستني الدليفري.' : 'طلبك جاهز، تقدر تستلمه من الفرع.')
+      : o.stage === 'done' ? (o.mode === 'delivery' ? 'الطلب اتسلّم. بالهنا والشفا.' : 'الطلب اتستلم. بالهنا والشفا.')
+      : o.stage === 'preparing' ? 'بنحضّر طلبك دلوقتي.'
+      : 'وصلنا طلبك وهنبدأ نحضّره.';
+
+    var tb = $('items'); tb.textContent = '';
+    (o.items || []).forEach(function (it) {
+      var tr = document.createElement('tr');
+      var a = document.createElement('td'); a.textContent = ar(it.qty) + ' × ' + it.name;
+      var b = document.createElement('td'); b.textContent = ar(it.total) + ' ج';
+      tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+    });
+    if (o.deliveryFee) {
+      var tr2 = document.createElement('tr');
+      var c = document.createElement('td'); c.textContent = 'رسوم التوصيل';
+      var d = document.createElement('td'); d.textContent = ar(o.deliveryFee) + ' ج';
+      tr2.appendChild(c); tr2.appendChild(d); tb.appendChild(tr2);
+    }
+    $('total').textContent = ar(o.total) + ' ج';
+    $('payline').textContent = (o.payMethod === 'online' ? (o.paid ? 'مدفوع أونلاين ✓' : 'دفع أونلاين') : o.payLabel) + (o.payMethod === 'cash' ? ' — بتدفع لما تستلم' : '');
+    $('details').hidden = false;
+  }
+
+  function load() {
+    fetch(api + '/api/order?t=' + encodeURIComponent(token), { cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        if (!o.ok || !o.j || !o.j.number) { fail((o.j && (o.j.error === 'unknown_order' ? 'مش لاقيين الطلب ده. اتأكد من اللينك أو كلم المطعم.' : 'مش قادرين نجيب حالة الطلب دلوقتي.'))); return; }
+        render(o.j);
+      })
+      .catch(function () { fail('مفيش نت أو السيرفر مش راد. جرّب تاني بعد شوية أو كلم المطعم على واتساب.'); });
+  }
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, 30000);
+})();
+</script>
+</body>
+</html>
