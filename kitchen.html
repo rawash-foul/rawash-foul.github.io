@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة الطلبات | فول محمود رواش</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f2320">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{--brand:#963922;--bg:#f3efe8;--ink:#221b18;--muted:#7d6a60;--line:#ddd3c6;--ok:#2e7d32;--warn:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 60px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+header b{color:var(--brand);font-size:18px;flex:1}
+select,input,button{font:inherit}
+select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.gate{max-width:380px;margin:40px auto;text-align:center}
+.gate input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:22px;letter-spacing:6px;margin:12px 0}
+.btn{border:0;border-radius:12px;padding:11px 14px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn.warn{background:var(--warn)}
+.btn.small{padding:7px 10px;font-size:13px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.head .n{font-size:30px;font-weight:800;color:var(--brand);line-height:1}
+.head .t{color:var(--muted);font-size:13px}
+.tag{font-size:12px;padding:3px 8px;border-radius:999px;background:#f1e7dd;color:#6b4c3d}
+.tag.cash{background:#fdecea;color:#a3271b}
+.tag.paid{background:#e8f5e9;color:#256d29}
+.items{margin:8px 0;padding:0;list-style:none}
+.items li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:16px}
+.items li:last-child{border:0}
+.meta{font-size:14px;color:var(--muted);margin:4px 0}
+.meta b{color:var(--ink)}
+.total{font-weight:800;font-size:17px}
+.stage{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;color:#fff;background:var(--brand)}
+.stage.preparing{background:var(--warn)}
+.stage.ready{background:var(--ok)}
+.stage.done{background:#6b6b6b}
+.stage.cancelled{background:#a3271b}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.hint{font-size:12px;color:var(--muted)}
+a{color:var(--brand)}
+@media (min-width:700px){ .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} .grid .card{margin:0} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate" class="card gate" hidden>
+    <b style="color:#963922;font-size:18px">لوحة الطلبات — فول محمود رواش</b>
+    <p class="hint">اكتب الرقم السري بتاع الفرع</p>
+    <input id="pin" type="tel" inputmode="numeric" autocomplete="off" placeholder="••••••">
+    <button class="btn" id="go" style="width:100%">دخول</button>
+    <p class="hint" id="gateerr" hidden style="color:#a3271b">الرقم غلط</p>
+  </div>
+
+  <div id="board" hidden>
+    <header>
+      <b>لوحة الطلبات</b>
+      <select id="branch">
+        <option value="">كل الفروع</option>
+        <option value="السويس (التحرير)">السويس (التحرير)</option>
+        <option value="الملاحة الجديدة">الملاحة الجديدة</option>
+        <option value="السلام">السلام</option>
+      </select>
+      <button class="btn ghost small" id="refresh">تحديث</button>
+      <button class="btn ghost small" id="logout">خروج</button>
+    </header>
+    <p class="hint" id="status">بنحمّل...</p>
+    <div id="list"></div>
+  </div>
+</div>
+<script src="pay-config.js?v=21"></script>
+<script>
+(function () {
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function $(id) { return document.getElementById(id); }
+  var KEYPIN = 'rawash.kitchen.pin', KEYBR = 'rawash.kitchen.branch';
+  var api = ((window.RAWASH_PAY || {}).api || '').replace(/\/+$/, '');
+  var pin = '', branch = '', timer = null;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function hhmm(iso) { try { return new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function money(n) { return ar(Math.round(Number(n) || 0)) + ' ج'; }
+
+  function gate(on) {
+    $('gate').hidden = !on; $('board').hidden = on;
+  }
+
+  function start() {
+    gate(false);
+    $('branch').value = branch;
+    load();
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () { if (!document.hidden) load(); }, 20000);
+  }
+
+  function load() {
+    if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; return; }
+    var url = api + '/api/kitchen/orders?pin=' + encodeURIComponent(pin) + (branch ? '&branch=' + encodeURIComponent(branch) : '');
+    fetch(url, { cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        if (!o.ok) {
+          if (o.j && o.j.error === 'bad_pin') { stop(); gate(true); $('gateerr').hidden = false; return; }
+          $('status').textContent = 'مشكلة: ' + ((o.j && (o.j.message || o.j.error)) || 'مش قادرين نجيب الطلبات');
+          return;
+        }
+        render(o.j);
+      })
+      .catch(function () { $('status').textContent = 'مفيش نت — بنحاول تاني'; });
+  }
+
+  function stop() { if (timer) clearInterval(timer); timer = null; }
+
+  var NEXT = { received: ['preparing', 'ابدأ التحضير', 'btn'], preparing: ['ready', 'جاهز', 'btn ok'], ready: ['done', 'اتسلّم', 'btn'] };
+
+  function render(data) {
+    var orders = (data.orders || []).filter(function (o) { return o.stage !== 'cancelled'; });
+    var counts = { received: 0, preparing: 0, ready: 0 };
+    orders.forEach(function (o) { if (counts[o.stage] !== undefined) counts[o.stage]++; });
+    $('status').textContent = 'دلوقتي: ' + ar(counts.received) + ' جديد · ' + ar(counts.preparing) + ' بيتحضر · ' + ar(counts.ready) + ' جاهز — آخر تحديث ' + hhmm(new Date().toISOString());
+
+    var list = $('list'); list.textContent = '';
+    if (!orders.length) { list.appendChild(el('div', 'card empty', 'مفيش طلبات النهاردة لسه')); return; }
+
+    orders.sort(function (a, b) {
+      var rank = { received: 0, preparing: 1, ready: 2, done: 3 };
+      var d = (rank[a.stage] || 0) - (rank[b.stage] || 0);
+      return d !== 0 ? d : String(a.createdAt).localeCompare(String(b.createdAt));
+    });
+
+    var grid = el('div', 'grid');
+    orders.forEach(function (o) {
+      var c = el('div', 'card');
+      var head = el('div', 'head');
+      head.appendChild(el('span', 'n', ar(o.number)));
+      var st = el('span', 'stage ' + o.stage, o.stage === 'received' ? 'جديد' : o.stage === 'preparing' ? 'بيتحضر' : o.stage === 'ready' ? 'جاهز' : 'اتسلّم');
+      head.appendChild(st);
+      head.appendChild(el('span', 't', hhmm(o.createdAt)));
+      c.appendChild(head);
+
+      var tags = el('div', 'row');
+      tags.style.margin = '6px 0';
+      tags.appendChild(el('span', 'tag', o.mode === 'delivery' ? 'توصيل: ' + (o.area || '—') : 'استلام من الفرع'));
+      tags.appendChild(el('span', 'tag' + (o.paid ? ' paid' : ' cash'), o.paid ? 'مدفوع أونلاين' : (o.payMethod === 'instapay' ? 'إنستاباي (اتأكد من التحويل)' : 'كاش عند التسليم')));
+      c.appendChild(tags);
+
+      var ul = el('ul', 'items');
+      (o.items || []).forEach(function (it) {
+        var li = el('li');
+        li.appendChild(el('span', '', ar(it.qty) + ' × ' + it.name));
+        li.appendChild(el('span', '', money(it.total)));
+        ul.appendChild(li);
+      });
+      c.appendChild(ul);
+
+      var tot = el('div', 'total', 'الإجمالي: ' + money(o.total));
+      c.appendChild(tot);
+
+      var meta = el('div', 'meta');
+      var nm = el('b', '', o.customer.name || '');
+      meta.appendChild(nm);
+      if (o.customer.phone) {
+        meta.appendChild(document.createTextNode(' — '));
+        var tel = el('a', '', o.customer.phone); tel.href = 'tel:' + o.customer.phone; meta.appendChild(tel);
+      }
+      c.appendChild(meta);
+      if (o.customer.address) c.appendChild(el('div', 'meta', 'العنوان: ' + o.customer.address));
+      if (o.customer.geo) {
+        var g = el('a', 'meta', 'افتح الموقع على الخريطة');
+        g.href = 'https://maps.google.com/?q=' + o.customer.geo.lat + ',' + o.customer.geo.lon;
+        g.target = '_blank'; g.rel = 'noopener';
+        c.appendChild(g);
+      }
+      if (o.customer.notes) c.appendChild(el('div', 'meta', 'ملاحظات: ' + o.customer.notes));
+
+      var acts = el('div', 'row');
+      acts.style.marginTop = '10px';
+      var nx = NEXT[o.stage];
+      if (nx) {
+        var b = el('button', nx[2], nx[1]); b.type = 'button';
+        b.onclick = function () { move(o, nx[0], b); };
+        acts.appendChild(b);
+      }
+      if (o.stage !== 'done') {
+        var cn = el('button', 'btn ghost small', 'إلغاء'); cn.type = 'button';
+        cn.onclick = function () { if (confirm('تلغي الطلب رقم ' + o.number + '؟')) move(o, 'cancelled', cn); };
+        acts.appendChild(cn);
+      }
+      c.appendChild(acts);
+      grid.appendChild(c);
+    });
+    list.appendChild(grid);
+  }
+
+  function move(o, stage, btn) {
+    btn.disabled = true;
+    fetch(api + '/api/kitchen/stage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: pin, id: o.id, stage: stage })
+    })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { btn.disabled = false; alert((x.j && (x.j.message || x.j.error)) || 'مش قادرين نحدّث الطلب'); return; }
+        load();
+      })
+      .catch(function () { btn.disabled = false; alert('مفيش نت — جرّب تاني'); });
+  }
+
+  /* ---- gate ---- */
+  try { pin = localStorage.getItem(KEYPIN) || ''; branch = localStorage.getItem(KEYBR) || ''; } catch (e) {}
+  if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; gate(false); }
+  else if (pin) start(); else gate(true);
+
+  $('go').onclick = function () {
+    var v = ($('pin').value || '').replace(/[^0-9]/g, '');
+    if (v.length < 4) { $('gateerr').hidden = false; return; }
+    pin = v;
+    try { localStorage.setItem(KEYPIN, pin); } catch (e) {}
+    $('gateerr').hidden = true;
+    start();
+  };
+  $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
+  $('branch').onchange = function () { branch = $('branch').value; try { localStorage.setItem(KEYBR, branch); } catch (e) {} load(); };
+  $('refresh').onclick = function () { load(); };
+  $('logout').onclick = function () { try { localStorage.removeItem(KEYPIN); } catch (e) {} stop(); pin = ''; gate(true); };
+})();
+</script>
+</body>
+</html>
