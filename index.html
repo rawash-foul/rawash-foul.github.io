@@ -18,6 +18,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>#splash{position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:min(52vw,220px);height:auto;border-radius:28px;box-shadow:0 10px 30px rgba(150,57,34,.18);animation:sp .9s ease both}#splash b{font-size:26px;color:#963922;animation:sp .9s .15s ease both}#splash i{font-style:normal;color:#8a6b5e;font-size:14px;animation:sp .9s .3s ease both}@keyframes sp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}</style>
 <link rel="stylesheet" href="style.css?v=18">
+<style>
+.orderok{margin:10px 0;padding:14px;border:1px solid #cfe6d2;background:#f1faf2;border-radius:16px;display:flex;flex-direction:column;gap:6px}
+.orderok b{font-size:22px;color:#963922}
+.orderok span{font-size:14px;color:#5c4a42}
+.orderok .oksum{font-weight:700}
+.orderok a.oklink{align-self:flex-start;background:#963922;color:#fff;text-decoration:none;padding:9px 14px;border-radius:12px;font-weight:700;font-size:15px}
+.orderok button.okcopy{align-self:flex-start;background:#fff;border:1px solid #e8dccd;color:#963922;border-radius:12px;padding:8px 12px;font:inherit;font-size:14px}
+.lastorder{font-size:14px;color:#8a6b5e;margin:8px 0 0}
+.lastorder a{color:#963922}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="icon-512.png" alt="" width="220" height="220"><b>فول محمود رواش</b><i>رواش أصل الحكاية، من سنة ١٩١٤</i></div>
@@ -145,15 +155,17 @@
     </label>
     <label class="consent" id="consent-w" hidden><input type="checkbox" id="consent"><span>بالضغط على إرسال أنت موافق إن المطعم يحفظ اسمك ورقمك وعنوانك وطلبك علشان يجهز الطلب ويتواصل معاك.</span></label>
     <p class="muted" id="paymsg" hidden></p>
+    <div class="orderok" id="orderok" hidden></div>
     <a class="send" id="send" href="#" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>
+    <p class="lastorder" id="lastorder" hidden></p>
     <button type="button" class="clear" id="clear">فضّي الطلب</button>
     <p class="muted">هيفتح واتساب برسالة جاهزة. الطلب بيتأكد من المطعم بعد ما يستلم الرسالة. رسوم التوصيل حسب المنطقة اللي بتختارها، والمطعم بيأكد الإجمالي النهائي معاك. بياناتك محفوظة على موبايلك بس.</p>
     <p class="muted">لو اخترت الدفع أونلاين، بتدفع على صفحة EasyKash (كارت أو محفظة)، والطلب بيتسجل مدفوع لوحده. رسوم EasyKash (٥ جنيه) بتتضاف على صفحة الدفع.</p>
   </div>
 </div>
-<script src="pay-config.js?v=19"></script>
+<script src="pay-config.js?v=21"></script>
 <script src="areas.js?v=18"></script>
 <script src="areageo.js?v=18"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
