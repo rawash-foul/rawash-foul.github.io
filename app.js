@@ -406,6 +406,7 @@
     if (!s.n) return { ok: false, why: 'اختار حاجة من المنيو' };
     if (offLines().length) return { ok: false, why: 'شيل الأصناف اللي خلصت من السلة: ' + offLines().join('، ') };
     if (!PAYCFG.api) return { ok: false, why: 'الدفع الأونلاين لسه مش متظبط' };
+    if (PAYCFG.card === false) return { ok: false, why: 'الدفع بالكارت مقفول دلوقتي — اختار كاش عند الاستلام أو إنستاباي' };
     if (s.prov) return { ok: false, why: 'في أصناف سعرها لسه مبدئي (منيو أبريل)، فالسعر مش نهائي. ابعت الطلب على واتساب والمطعم يأكد.' };
     if (mode === 'توصيل' && $('area').value === '__ask') return { ok: false, why: 'منطقتك مش في القايمة فمش عارفين رسوم التوصيل. ابعت الطلب على واتساب.' };
     if (!ready()) return { ok: false, why: 'كمّل اسمك ورقمك وعنوانك الأول' };
@@ -803,7 +804,9 @@
   ['fb-text', 'fb-name'].forEach(function (id) { $(id).addEventListener('input', fb); }); fb();
 
   var payOnlineBtn = $('pay-online');
-  if (payOnlineBtn) payOnlineBtn.hidden = !PAYCFG.api;
+  var CARD_OK = !!PAYCFG.api && PAYCFG.card !== false;
+  if (payOnlineBtn) payOnlineBtn.hidden = !CARD_OK;
+  if (!CARD_OK && pay === ONLINE) { pay = 'كاش عند الاستلام'; }
   skeleton(3);
   fetch('menu.json?v=6').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;

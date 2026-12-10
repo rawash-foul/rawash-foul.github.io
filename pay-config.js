@@ -11,5 +11,8 @@
  */
 window.RAWASH_PAY = {
   api: 'https://rawash-pay.karimanpary.workers.dev',
-  deliveryOnline: true
+  deliveryOnline: true,
+  /* Card / wallet payment through EasyKash. Off until the seller key is
+     confirmed rotated in the EasyKash dashboard. Cash and InstaPay stay on. */
+  card: false
 };
