@@ -154,7 +154,7 @@
       a.textContent = s.n && mode === 'توصيل' && !$('area').value ? 'اختار المنطقة الأول' : s.n && mode === 'توصيل' && !geo && !$('address').value.trim() ? 'حدد موقعك أو اكتب العنوان' : 'ابعت الطلب على واتساب';
     }
     $('addr-f').hidden = mode !== 'توصيل'; $('area-f').hidden = mode !== 'توصيل';
-    var ef = $('email-f'); if (ef) ef.hidden = !online;
+    var ef = $('email-f'); if (ef) ef.hidden = true;
   }
 
   /* ---- online payment: the site asks the Worker, the Worker talks to EasyKash ---- */
@@ -175,8 +175,6 @@
     if (s.prov) return { ok: false, why: 'في أصناف سعرها لسه مبدئي (منيو أبريل)، فالسعر مش نهائي. ابعت الطلب على واتساب والمطعم يأكد.' };
     if (mode === 'توصيل' && $('area').value === '__ask') return { ok: false, why: 'منطقتك مش في القايمة فمش عارفين رسوم التوصيل. ابعت الطلب على واتساب.' };
     if (!ready()) return { ok: false, why: 'كمّل اسمك ورقمك وعنوانك الأول' };
-    var em = ($('email') || {}).value || '';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.trim())) return { ok: false, why: 'اكتب إيميل صح — EasyKash بيبعت الإيصال عليه' };
     return { ok: true };
   }
   function payOnline() {
