@@ -11,6 +11,8 @@
   var pay = 'كاش عند الاستلام';
   var ONLINE = 'اونلاين (كارت أو محفظة)';
   var PAYCFG = window.RAWASH_PAY || {};
+  /* Branch pages pin the branch; the main page leaves it null. */
+  var LOCK = window.BRANCH_LOCK || null;
   var PREFT = 'rawash.payref.v1';
   var lastBranch = null, geo = null, data, hotline, steppers = [], mode = prof.mode || 'توصيل';
   function $(id) { return document.getElementById(id); }
@@ -68,6 +70,8 @@
     data.branches.forEach(function (x) { var c = el('div', 'bcard' + (x.name.indexOf('مدينتي') > -1 ? ' warn' : '')); c.appendChild(el('b', '', x.name)); c.appendChild(el('span', 'open24', 'مفتوح ٢٤ ساعة')); c.appendChild(el('span', '', x.detail));
       var T = x.name.indexOf('السويس') > -1 ? ['https://www.talabat.com/ar/egypt/restaurant/795372/mahmoud-rawash-express-al-safaa?aid=6965', 'اطلب من طلبات (رواش إكسبريس)'] : x.name.indexOf('الملاحة') > -1 ? ['https://www.talabat.com/ar/egypt/restaurant/784729/foul-mahmoud-rawash-el-corniche-el-gedid?aid=6965', 'اطلب من طلبات'] : x.name.indexOf('السلام') > -1 ? ['https://www.talabat.com/ar/egypt/restaurant/784728/foul-mahmoud-rawash-sharea-othman-ebn-afaan?aid=6975', 'اطلب من طلبات'] : null;
       if (T) { var tr = el('div', 'brow'); var ta = el('a', '', T[1]); ta.href = T[0]; ta.target = '_blank'; ta.rel = 'noopener'; tr.appendChild(ta); c.appendChild(tr); }
+      var BP = branchPage(x.name);
+      if (BP) { var pr = el('div', 'brow'); var pa = el('a', '', BP[1]); pa.href = BP[0]; pr.appendChild(pa); c.appendChild(pr); }
       b.appendChild(c); });
     var r = el('div', 'brow');
     var w = el('a', '', 'واتساب'); w.href = 'https://wa.me/2' + hotline; w.target = '_blank'; w.rel = 'noopener'; r.appendChild(w);
@@ -76,6 +80,14 @@
     b.appendChild(r);
     $('note').textContent = 'الأسعار دي لفروع السويس والملاحة الجديدة والسلام بس. فرع مدينتي ليه منيو وأسعار مختلفة مش موجودة هنا. أسعار الأطباق والسندوتشات من المنيو المطبوع في نوفمبر ٢٠٢٦، وأقسام علب الفول وأقراص الطعمية والطاسات والحلو والمشروبات لسه بأسعار منيو أبريل ٢٠٢٦.';
     spy();
+  }
+
+  /* The branch pages that exist, so the branch list on the main page links to them. */
+  function branchPage(name) {
+    if (name.indexOf('السويس') > -1) return ['tahrir.html', 'اطلب من فرع التحرير'];
+    if (name.indexOf('الملاحة') > -1) return ['malaha.html', 'اطلب من فرع الملاحة'];
+    if (name.indexOf('السلام') > -1) return ['salam.html', 'اطلب من فرع السلام'];
+    return null;
   }
 
   function totals() {
@@ -173,6 +185,7 @@
     var s = totals(), a = $('send');
     var body = {
       branch: $('branch').value,
+      src: LOCK ? LOCK.slug : '',
       mode: mode === 'توصيل' ? 'delivery' : 'pickup',
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
@@ -286,6 +299,7 @@
     var api = apiBase(); if (!api || !s.n) return;
     var body = {
       branch: $('branch').value,
+      src: LOCK ? LOCK.slug : '',
       mode: mode === 'توصيل' ? 'delivery' : 'pickup',
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
@@ -365,11 +379,12 @@
   });
   $('install').onclick = askInstall;
   window.addEventListener('appinstalled', function () { hideInstallUi(); store('rawash.bar', true); toast('اتثبت على الشاشة ✓'); });
-  if (navigator.share) { $('share').hidden = false; $('share').onclick = function () { navigator.share({ title: 'فول محمود رواش', text: 'منيو فول محمود رواش واطلب على واتساب', url: location.href.split('#')[0] }).catch(function () {}); }; }
+  if (navigator.share) { $('share').hidden = false; $('share').onclick = function () { navigator.share({ title: LOCK ? 'فول محمود رواش — ' + LOCK.title : 'فول محمود رواش', text: LOCK ? 'منيو فول محمود رواش واطلب من ' + LOCK.title : 'منيو فول محمود رواش واطلب على واتساب', url: location.href.split('#')[0] }).catch(function () {}); }; }
 
   lastOrderLink();
   ['name', 'phone', 'address', 'email'].forEach(function (id) { if (prof[id] && $(id)) $(id).value = prof[id]; });
   if (prof.branch) $('branch').value = prof.branch;
+  if (LOCK) { $('branch').value = LOCK.name; lastBranch = LOCK.name; fillAreas(); }
   Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (x) { x.classList.toggle('on', x.dataset.m === mode); });
 
 
@@ -466,13 +481,15 @@
       var best = null; BR.forEach(function (b) { var d = km(geo.lat, geo.lon, b.lat, b.lon); if (!best || d < best.d) best = { b: b, d: d }; });
       var msg = 'تمام، رابط موقعك هيتضاف على رسالة الطلب (للتوصيل بس).';
       if (best.d <= 40) {
-        $('branch').value = best.b.v; lastBranch = best.b.v; $('area').value = ''; prof.area = ''; fillAreas();
-        msg += ' أقرب فرع ليك: ' + best.b.v + ' (حوالي ' + ar(best.d < 10 ? best.d.toFixed(1) : Math.round(best.d)) + ' كم)، فتحنا منيو الفرع ده.';
-        var c = pickArea(best.b.v);
+        var near = LOCK ? LOCK.name : best.b.v;
+        if (!LOCK) { $('branch').value = near; lastBranch = near; }
+        $('area').value = ''; prof.area = ''; fillAreas();
+        if (!LOCK) msg += ' أقرب فرع ليك: ' + near + ' (حوالي ' + ar(best.d < 10 ? best.d.toFixed(1) : Math.round(best.d)) + ' كم)، فتحنا منيو الفرع ده.';
+        var c = pickArea(near);
         if (c.length && c[0].d <= 0.8) { $('area').value = c[0].n; msg += ' المنطقة: ' + c[0].n + '. تأكد منها وغيرها لو غلط.'; }
         else if (c.length && c[0].d <= 3) { msg += ' اختار منطقتك من القايمة (الأقرب: ' + c.slice(0, 3).filter(function (x) { return x.d <= 3; }).map(function (x) { return x.n; }).join('، ') + ').'; }
         else msg += ' اختار منطقتك من القايمة.';
-      } else msg += ' إنت بعيد عن فروعنا في السويس، اختار الفرع والمنطقة بإيدك.';
+      } else msg += LOCK ? ' إنت بعيد عن فرعنا، اختار منطقتك من القايمة.' : ' إنت بعيد عن فروعنا في السويس، اختار الفرع والمنطقة بإيدك.';
       res.textContent = msg; $('geo-btn').textContent = 'إلغاء الموقع'; refresh(); saveProf();
     }, function (e) { geo = null; res.textContent = e && e.code === 1 ? 'ماوافقتش على الموقع، عادي. اختار الفرع والمنطقة بإيدك.' : 'مقدرناش نحدد موقعك. اختار الفرع والمنطقة بإيدك.'; if (auto) res.hidden = false; buildLink(); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
