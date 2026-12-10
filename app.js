@@ -39,7 +39,15 @@
   function buildItem(it, c, prov) {
     var card = el('article', 'item'); card.dataset.s = norm(it.name + ' ' + c.title);
     var shot = el('div', 'shot');
-    if (it.img) { var im = el('img'); im.src = it.img; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name;
+  // Standing rule: no item is ever shown without a photo. If an item has no photo of its own,
+  // it falls back to the plain photo of its own dish family (foul -> plain foul), never another type.
+  var FAMILY = { 'foul-sandwiches': 'm/p4.jpg', 'foul-boxes': 'm/u05.jpg', 'taameya-sandwiches': 'm/p2.jpg',
+    'taameya-pieces': 'm/p96.jpg', 'potato-dishes': 'm/p89.jpg', 'potato-sandwiches': 'm/p35.jpg',
+    'egg-dishes': 'm/p70.jpg', 'egg-sandwiches': 'm/p28.jpg', 'grill-sandwiches': 'm/t11.jpg',
+    'rolls': 'm/u09.jpg', 'side-dishes': 'm/p103.jpg', 'extra-sandwiches': 'm/p65.jpg',
+    'pans': 'm/t14.jpg', 'drinks': 'm/p59.jpg' };
+    var src = it.img || FAMILY[c.id] || '';
+    if (src) { var im = el('img'); im.src = src; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name;
       im.onload = function () { im.classList.add('ld'); }; if (im.complete && im.naturalWidth) im.classList.add('ld'); shot.appendChild(im); }
     else {
       card.className = 'item noimg';
