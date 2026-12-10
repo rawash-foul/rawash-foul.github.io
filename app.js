@@ -159,17 +159,34 @@
     var nb = $('bn-count'); if (nb) { nb.textContent = ar(s.n); nb.hidden = s.n === 0; }
     var L = $('lines'); L.textContent = '';
     s.lines.forEach(function (l) {
-      var r = el('div', 'line'); var nm = el('div', 'l-name', l.name); nm.appendChild(el('small', '', ar(l.price) + ' ج للواحد' + (l.prov ? ' · سعر مبدئي' : ''))); r.appendChild(nm);
-      var st = el('span', 'step'); var m = el('button', '', '−'); m.type = 'button'; m.onclick = function () { rem(l.k); }; var q = el('span', 'q', ar(l.qty)); var p = el('button', 'add', '+'); p.type = 'button'; p.onclick = function () { add(l.k, l.name, l.price, l.prov); };
-      st.appendChild(m); st.appendChild(q); st.appendChild(p); r.appendChild(st); L.appendChild(r);
+      var r = el('div', 'line');
+      var img = IMG[l.k];
+      if (img) { var th = el('img', 'l-thumb'); th.src = img; th.alt = ''; th.loading = 'lazy'; th.decoding = 'async'; r.appendChild(th); }
+      else { r.appendChild(el('div', 'l-thumb ph', l.name.replace(/[^\u0621-\u064A]/g, '').slice(0, 1) || '•')); }
+      var main = el('div', 'l-main');
+      main.appendChild(el('b', 'l-name', l.name));
+      main.appendChild(el('small', '', ar(l.price) + ' ج للواحد' + (l.prov ? ' · سعر مبدئي' : '')));
+      r.appendChild(main);
+      var right = el('div', 'l-right');
+      right.appendChild(el('span', 'l-total', ar(l.qty * l.price) + ' ج'));
+      var st = el('span', 'step');
+      var mi = el('button', '', '−'); mi.type = 'button'; mi.setAttribute('aria-label', 'إنقاص ' + l.name); mi.onclick = function () { rem(l.k); };
+      var q = el('span', 'q', ar(l.qty));
+      var p = el('button', 'add', '+'); p.type = 'button'; p.setAttribute('aria-label', 'إضافة ' + l.name); p.onclick = function () { add(l.k, l.name, l.price, l.prov); bump(p); };
+      st.appendChild(mi); st.appendChild(q); st.appendChild(p); right.appendChild(st); r.appendChild(right); L.appendChild(r);
     });
-    var fe = areaFee(); $('total').textContent = fe !== null ? 'الإجمالي: ' + ar(s.t) + ' + ' + ar(fe) + ' توصيل = ' + ar(s.t + fe) + ' ج' : 'الإجمالي: ' + ar(s.t) + ' ج (بدون التوصيل)';
+    var fe = areaFee();
+    var sub = $('subtotal'); if (sub) sub.textContent = ar(s.t) + ' ج';
+    var ft = $('feetotal'); if (ft) ft.textContent = fe !== null ? ar(fe) + ' ج' : '—';
+    var fr = $('feerow'); if (fr) fr.hidden = fe === null;
+    $('total').textContent = ar(s.t + (fe || 0)) + ' ج';
+    var ic = $('items-count'); if (ic) ic.textContent = s.n ? ar(s.n) + (s.n === 1 ? ' صنف' : ' أصناف') : '';
     var fn = $('fee-note'); fn.hidden = mode !== 'توصيل' || !s.n; fn.textContent = $('area').value === '__ask' ? 'المطعم هيقولك رسوم التوصيل لمنطقتك لما يأكد الطلب.' : fe !== null ? 'رسوم التوصيل لمنطقة ' + areaName() + ': ' + ar(fe) + ' ج. المطعم بيأكد الإجمالي النهائي معاك.' : 'اختار منطقتك علشان تعرف رسوم التوصيل.';
     $('prov').hidden = !s.prov;
     var sh = document.querySelector('#sheet .sheet-head h2');
     if (sh) { sh.textContent = 'طلبك'; if (s.n) sh.appendChild(el('span', 'shcount', ar(s.n) + (s.n === 1 ? ' صنف' : ' أصناف'))); }
     var fs = $('footsum');
-    if (fs) { var fb = fs.querySelector('b'); if (fb) fb.textContent = ar(s.t) + ' ج' + (fe !== null ? ' + ' + ar(fe) + ' توصيل' : ''); }
+    if (fs) { var fb = fs.querySelector('b'); if (fb) fb.textContent = ar(s.t + (fe || 0)) + ' ج'; }
     if (s.n !== lastN) { bump($('cart-count')); bump($('bn-count')); lastN = s.n; }
     if (s.n === 0) $('sheet').hidden = true;
     buildLink(); reorderBtn();
@@ -389,12 +406,10 @@
   $('close-cart').onclick = function () { $('sheet').hidden = true; };
   $('sheet').onclick = function (e) { if (e.target === $('sheet')) $('sheet').hidden = true; };
   (function sheetFoot() {
-    var send = $('send'); if (!send || !send.parentNode) return;
-    var wrap = el('div', 'sheetfoot');
-    var sum = el('div', 'footsum'); sum.id = 'footsum';
-    sum.appendChild(el('span', '', 'الإجمالي')); sum.appendChild(el('b', '', '٠ ج'));
-    send.parentNode.insertBefore(wrap, send);
-    wrap.appendChild(sum); wrap.appendChild(send);
+    if ($('footsum') || !$('send')) return;
+    var send = $('send'), wrap = el('div', 'sheetfoot'), sum = el('div', 'footsum');
+    sum.id = 'footsum'; sum.appendChild(el('span', '', 'الإجمالي')); sum.appendChild(el('b', '', '٠ ج'));
+    send.parentNode.insertBefore(wrap, send); wrap.appendChild(sum); wrap.appendChild(send);
   })();
   $('clear').onclick = function () { cart = {}; store(KEY, cart); refresh(); };
   (function phoneCheck() {
@@ -475,8 +490,8 @@
     if (c.id === 'drinks') t.push('drink');
     return t;
   }
-  var ALL = [];
-  function indexMenu() { ALL = []; data.categories.forEach(function (c) { var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); }); }); }
+  var ALL = [], IMG = {};
+  function indexMenu() { ALL = []; IMG = {}; data.categories.forEach(function (c) { var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); if (it.img) { IMG[c.id + '|' + it.name] = it.img; BREADS.forEach(function (b) { IMG[c.id + '|' + it.name + '|' + b] = it.img; }); } }); }); }
   var KW = [
     [/صيام|نباتي|نباتى|vegan/, 'veg'], [/خفيف|صحي|صحى|دايت|لايت|رجيم/, 'light'], [/شبعان|جعان|جوعان|وجبه كامله|وجبه كبيره|غدا|عشا|كبير/, 'full'],
     [/سريع|ساندوتش|سندوتش|ماشي|رول/, 'quick'], [/حلو|حلويات|نوتيلا|قشطه|عسل|سكر/, 'sweet'], [/مشروب|شاي|قهوه|عصير|اعشاب/, 'drink'], [/ارخص|رخيص|اقتصادي|ميزانيه|وفر/, 'cheap']

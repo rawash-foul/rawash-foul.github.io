@@ -28,7 +28,7 @@
 <meta name="apple-mobile-web-app-title" content="فول محمود رواش">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>#splash{position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:min(52vw,220px);height:auto;border-radius:28px;box-shadow:0 10px 30px rgba(150,57,34,.18);animation:sp .9s ease both}#splash b{font-size:26px;color:#963922;animation:sp .9s .15s ease both}#splash i{font-style:normal;color:#8a6b5e;font-size:14px;animation:sp .9s .3s ease both}@keyframes sp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}</style>
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=30">
 <style>
 .orderok{margin:10px 0;padding:14px;border:1px solid #cfe6d2;background:#f1faf2;border-radius:16px;display:flex;flex-direction:column;gap:6px}
 .orderok b{font-size:22px;color:#963922}
@@ -137,29 +137,29 @@
   <button type="button" id="open-cart"><span class="badge" id="cart-count"></span><span>شوف الطلب</span><span id="cart-total"></span></button>
 </footer>
 <div class="sheet" id="sheet" hidden role="dialog" aria-label="طلبك">
-  <div class="sheet-inner">
+    <div class="sheet-inner">
     <div class="grab"></div>
     <div class="sheet-head"><h2>طلبك</h2><button type="button" id="close-cart" aria-label="إغلاق">×</button></div>
-    <div id="lines"></div>
-    <p class="total" id="total"></p>
-    <p class="muted" id="prov" hidden>في أصناف أسعارها لسه مبدئية (من منيو أبريل ٢٠٢٦) والمطعم هيأكد السعر.</p>
-    <p class="lab">الاستلام</p>
-    <div class="seg" role="group" aria-label="طريقة الاستلام">
-      <button type="button" data-m="توصيل" class="on">توصيل</button>
-      <button type="button" data-m="استلام من الفرع">استلام من الفرع</button>
-    </div>
-    <p class="lab">طريقة الدفع</p>
-    <div class="seg" id="payseg" role="group" aria-label="طريقة الدفع">
-      <button type="button" data-p="كاش عند الاستلام" class="on">كاش عند الاستلام</button>
-      <button type="button" data-p="إنستاباي أو محفظة">إنستاباي أو محفظة (نفس الرقم)</button>
-      <button type="button" data-p="اونلاين (كارت أو محفظة)" id="pay-online" hidden>ادفع أونلاين (كارت أو محفظة)</button>
-    </div>
-    <div class="payinfo" id="payinfo" hidden>
-      <p><b>ابعت الطلب الأول من غير ما تحوّل.</b> المطعم هيأكد الطلب ويقولك رسوم التوصيل والإجمالي النهائي على واتساب، وبعدها حوّل المبلغ ده بالظبط على إنستاباي أو محفظة (فودافون كاش وغيرها) للرقم ده:</p>
-      <div class="paynum"><b id="paynum" dir="ltr">01001844656</b><button type="button" id="paycopy">نسخ الرقم</button></div>
-      <p>بعد ما المطعم يأكد ويقولك الإجمالي وتحوّل، ابعت صورة الإيصال (سكرين شوت) على نفس محادثة واتساب. الكاش عند الاستلام يفضل الاختيار العادي.</p>
-    </div>
-    <div class="field branchlock">
+    <div class="steps" aria-hidden="true"><span class="st on">الأصناف</span><i></i><span class="st">الاستلام</span><i></i><span class="st">الدفع</span><i></i><span class="st">بياناتك</span></div>
+
+    <section class="card sec">
+      <div class="sech"><b>الأصناف</b><span class="secm" id="items-count"></span></div>
+      <div id="lines" class="lines"></div>
+      <p class="muted" id="prov" hidden>في أصناف أسعارها لسه مبدئية (من منيو أبريل ٢٠٢٦) والمطعم هيأكد السعر.</p>
+      <div class="sum">
+        <div class="srow"><span>الأصناف</span><b id="subtotal">٠ ج</b></div>
+        <div class="srow" id="feerow" hidden><span>التوصيل</span><b id="feetotal">٠ ج</b></div>
+        <div class="srow big"><span>الإجمالي</span><b id="total">٠ ج</b></div>
+      </div>
+    </section>
+
+    <section class="card sec">
+      <div class="sech"><b>الاستلام</b></div>
+      <div class="seg segmode" role="group" aria-label="طريقة الاستلام">
+        <button type="button" data-m="توصيل" class="on">توصيل</button>
+        <button type="button" data-m="استلام من الفرع">استلام من الفرع</button>
+      </div>
+      <div class="field branchlock">
       <span class="bl-lab">الفرع</span>
       <b class="bl-name">فرع السلام</b>
       <span class="bl-detail">أمام المستشفى العسكري</span>
@@ -168,45 +168,68 @@
       </select>
       <div class="bl-pick"><span>مش فرعك؟ اطلب من:</span><a href="tahrir.html">فرع السويس — التحرير</a><a href="malaha.html">فرع الملاحة الجديدة</a></div>
     </div>
-    <div class="geo" id="geo-box">
-      <button type="button" id="geo-btn">📍 حدد موقعي وهنختار المنطقة تلقائي</button>
-      <p class="muted" id="geo-note">المتصفح هيسألك الأول. لو وافقت هنختار المنطقة ونحسب رسوم التوصيل، ونضيف رابط موقعك (خرائط جوجل) على رسالة الطلب بس. الموقع مش بيتحفظ. لو رفضت اختار المنطقة بإيدك.</p>
-      <p class="geores" id="geo-res" hidden></p>
-    </div>
-    <label class="field" id="area-f">المنطقة (علشان رسوم التوصيل)
-      <select id="area"></select>
-    </label>
-    <p class="muted feenote" id="fee-note" hidden></p>
-    <p class="lab">بياناتك</p>
-    <label class="field">الاسم
-      <input id="name" type="text" autocomplete="name" placeholder="اسمك">
-    </label>
-    <label class="field">رقم الموبايل
-      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
-    </label>
-    <label class="field" id="email-f" hidden>الإيميل (لإيصال الدفع)
-      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
-    </label>
-    <label class="field" id="addr-f">عمارة / دور / علامة مميزة (اختياري لو حددت موقعك)
-      <input id="address" type="text" autocomplete="street-address" placeholder="مثلاً: عمارة ٥ الدور ٣ جنب الصيدلية">
-    </label>
-    <label class="field">ملاحظات
-      <textarea id="notes" rows="2" placeholder="مثلاً: من غير شطة، زيادة طحينة"></textarea>
-    </label>
-    <label class="consent" id="consent-w" hidden><input type="checkbox" id="consent"><span>بالضغط على إرسال أنت موافق إن المطعم يحفظ اسمك ورقمك وعنوانك وطلبك علشان يجهز الطلب ويتواصل معاك.</span></label>
+      <div class="geo" id="geo-box">
+        <button type="button" id="geo-btn">📍 حدد موقعي وهنختار المنطقة تلقائي</button>
+        <p class="muted" id="geo-note">المتصفح هيسألك الأول. لو وافقت هنختار المنطقة ونحسب رسوم التوصيل، ونضيف رابط موقعك (خرائط جوجل) على رسالة الطلب بس. الموقع مش بيتحفظ. لو رفضت اختار المنطقة بإيدك.</p>
+        <p class="geores" id="geo-res" hidden></p>
+      </div>
+      <label class="field" id="area-f">المنطقة (علشان رسوم التوصيل)
+        <select id="area"></select>
+      </label>
+      <p class="muted feenote" id="fee-note" hidden></p>
+      <label class="field" id="addr-f">عمارة / دور / علامة مميزة (اختياري لو حددت موقعك)
+        <input id="address" type="text" autocomplete="street-address" placeholder="مثلاً: عمارة ٥ الدور ٣ جنب الصيدلية">
+      </label>
+    </section>
+
+    <section class="card sec">
+      <div class="sech"><b>الدفع</b></div>
+      <div class="seg" id="payseg" role="group" aria-label="طريقة الدفع">
+        <button type="button" data-p="كاش عند الاستلام" class="on">كاش عند الاستلام</button>
+        <button type="button" data-p="إنستاباي أو محفظة">إنستاباي أو محفظة (نفس الرقم)</button>
+        <button type="button" data-p="اونلاين (كارت أو محفظة)" id="pay-online" hidden>ادفع أونلاين (كارت أو محفظة)</button>
+      </div>
+      <div class="payinfo" id="payinfo" hidden>
+        <p><b>ابعت الطلب الأول من غير ما تحوّل.</b> المطعم هيأكد الطلب ويقولك رسوم التوصيل والإجمالي النهائي على واتساب، وبعدها حوّل المبلغ ده بالظبط على إنستاباي أو محفظة (فودافون كاش وغيرها) للرقم ده:</p>
+        <div class="paynum"><b id="paynum" dir="ltr">01001844656</b><button type="button" id="paycopy">نسخ الرقم</button></div>
+        <p>بعد ما المطعم يأكد ويقولك الإجمالي وتحوّل، ابعت صورة الإيصال (سكرين شوت) على نفس محادثة واتساب. الكاش عند الاستلام يفضل الاختيار العادي.</p>
+      </div>
+      <label class="consent" id="consent-w" hidden><input type="checkbox" id="consent"><span>بالضغط على إرسال أنت موافق إن المطعم يحفظ اسمك ورقمك وعنوانك وطلبك علشان يجهز الطلب ويتواصل معاك.</span></label>
+    </section>
+
+    <section class="card sec">
+      <div class="sech"><b>بياناتك</b><span class="secm">علشان نوصلك</span></div>
+      <label class="field">الاسم
+        <input id="name" type="text" autocomplete="name" placeholder="اسمك">
+      </label>
+      <label class="field">رقم الموبايل
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+      <label class="field" id="email-f" hidden>الإيميل (لإيصال الدفع)
+        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
+      </label>
+      <label class="field">ملاحظات
+        <textarea id="notes" rows="2" placeholder="مثلاً: من غير شطة، زيادة طحينة"></textarea>
+      </label>
+    </section>
+
     <p class="muted" id="paymsg" hidden></p>
     <div class="orderok" id="orderok" hidden></div>
-    <a class="send" id="send" href="#" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>
     <p class="lastorder" id="lastorder" hidden></p>
-    <button type="button" class="clear" id="clear">فضّي الطلب</button>
-    <p class="muted">هيفتح واتساب برسالة جاهزة. الطلب بيتأكد من المطعم بعد ما يستلم الرسالة. رسوم التوصيل حسب المنطقة اللي بتختارها، والمطعم بيأكد الإجمالي النهائي معاك. بياناتك محفوظة على موبايلك بس.</p>
-    <p class="muted">لو اخترت الدفع أونلاين، بتدفع على صفحة EasyKash (كارت أو محفظة)، والطلب بيتسجل مدفوع لوحده. رسوم EasyKash (٥ جنيه) بتتضاف على صفحة الدفع.</p>
+
+    <div class="sheetfoot">
+      <div class="footsum" id="footsum"><span>الإجمالي</span><b>٠ ج</b></div>
+      <a class="send" id="send" href="#" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>
+      <button type="button" class="clear" id="clear">فضّي الطلب</button>
+    </div>
+    <p class="muted foot-note">هيفتح واتساب برسالة جاهزة. الطلب بيتأكد من المطعم بعد ما يستلم الرسالة. رسوم التوصيل حسب المنطقة اللي بتختارها، والمطعم بيأكد الإجمالي النهائي معاك. بياناتك محفوظة على موبايلك بس.</p>
+    <p class="muted foot-note">لو اخترت الدفع أونلاين، بتدفع على صفحة EasyKash (كارت أو محفظة)، والطلب بيتسجل مدفوع لوحده. رسوم EasyKash (٥ جنيه) بتتضاف على صفحة الدفع.</p>
   </div>
 </div>
 <script>window.BRANCH_LOCK={"name":"السلام","slug":"salam","short":"السلام","title":"فرع السلام","detail":"أمام المستشفى العسكري"};</script>
 <script src="pay-config.js?v=22"></script>
 <script src="areas.js?v=18"></script>
 <script src="areageo.js?v=18"></script>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
