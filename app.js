@@ -337,7 +337,7 @@
   }
   function reorderBtn() {
     var b = $('reorder'); var s = totals();
-    if (last && last.lines && last.lines.length && !s.n) { var n = 0; last.lines.forEach(function (l) { n += l.qty; }); b.hidden = false; b.textContent = 'اطلب تاني زي آخر مرة (' + ar(n) + ' أصناف)'; } else b.hidden = true;
+    if (last && last.lines && last.lines.length && !s.n) { var n = 0; last.lines.forEach(function (l) { n += l.qty; }); b.hidden = false; b.textContent = 'اطلب تاني زي آخر مرة (' + (n === 1 ? 'صنف واحد' : ar(n) + ' أصناف') + ')'; } else b.hidden = true;
   }
 
   function spy() {

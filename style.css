@@ -44,13 +44,13 @@ h1{font-size:26px;line-height:1.2;margin:12px 0 2px;letter-spacing:-.2px;font-we
 .search input:focus{outline:2px solid rgba(150,57,34,.28);background-color:#fff;border-color:rgba(150,57,34,.2)}
 .cats{display:flex;gap:12px;overflow-x:auto;padding:10px 14px 11px;scrollbar-width:none;scroll-snap-type:x proximity}
 .cats::-webkit-scrollbar{display:none}
-.cats a{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink2);font-size:11px;line-height:1.25;text-align:center;scroll-snap-align:center;transition:transform .16s}
+.cats a{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink2);font-size:11px;line-height:1.25;text-align:center;scroll-snap-align:center;transition:transform .16s}
 .cats a:active{transform:scale(.95)}
 .cats a .ring{width:58px;height:58px;border-radius:50%;padding:2.5px;background:linear-gradient(140deg,#e7c49f,#d9a954 45%,#963922);display:block}
 .cats a .ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;border:2.5px solid #fff;display:block}
 .cats a .ring.ph{background:linear-gradient(140deg,#f0e3d4,#dcc6ae);display:flex;align-items:center;justify-content:center;border:2.5px solid #fff}
 .cats a .ring.ph b{font-size:19px;color:#9a6a4d;font-weight:800}
-.cats a .lbl{display:block;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cats a .lbl{display:-webkit-box;max-width:72px;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:10.5px;line-height:1.22}
 .cats a.on{color:var(--ink);font-weight:800}
 .cats a.on .ring{background:linear-gradient(140deg,#963922,#e0a24a);box-shadow:0 0 0 1px rgba(150,57,34,.25)}
 
