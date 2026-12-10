@@ -45,6 +45,29 @@
     'rolls': 'm/u09.jpg', 'side-dishes': 'm/p103.jpg', 'extra-sandwiches': 'm/p65.jpg',
     'pans': 'm/t14.jpg', 'drinks': 'm/p59.jpg' };
   function imgOf(it, c) { return it.img || FAMILY[c.id] || ''; }
+  /* ---- the study's order: delivery or pickup is the first decision in the cart ---- */
+  (function () {
+    var inner = document.querySelector('.sheet-inner');
+    var seg = document.querySelector('.segmode');
+    if (inner && seg) {
+      var modeSec = seg.closest('section.card.sec');
+      var lines = document.getElementById('lines');
+      var itemsSec = lines && lines.closest('section.card.sec');
+      if (modeSec && itemsSec && inner.contains(modeSec) && inner.contains(itemsSec)) {
+        inner.insertBefore(modeSec, itemsSec);
+        var note = el('p', 'muted mode-note'); note.id = 'mode-note';
+        seg.parentNode.insertBefore(note, seg.nextSibling);
+      }
+    }
+    var nameF = document.getElementById('name');
+    var dSec = nameF && nameF.closest('section.card.sec');
+    if (dSec && !dSec.querySelector('.guest-note')) {
+      var g = el('p', 'muted guest-note', 'مش محتاج حساب ولا باسورد ولا كود — اسمك ورقمك وبس.');
+      var sech = dSec.querySelector('.sech');
+      dSec.insertBefore(g, sech ? sech.nextSibling : dSec.firstChild);
+    }
+  })();
+
   /* ---- per-branch availability: one menu, each branch switches items off ---- */
   function baseKey(k) { return String(k).split('|').slice(0, 2).join('|'); }
   function offLines() { return Object.keys(cart).filter(function (k) { return !!OFF[baseKey(k)]; }).map(function (k) { return cart[k].name; }); }
@@ -221,6 +244,11 @@
     var ic = $('items-count'); if (ic) ic.textContent = s.n ? ar(s.n) + (s.n === 1 ? ' صنف' : ' أصناف') : '';
     var fn = $('fee-note'); fn.hidden = mode !== 'توصيل' || !s.n; fn.textContent = $('area').value === '__ask' ? 'المطعم هيقولك رسوم التوصيل لمنطقتك لما يأكد الطلب.' : fe !== null ? 'رسوم التوصيل لمنطقة ' + areaName() + ': ' + ar(fe) + ' ج. المطعم بيأكد الإجمالي النهائي معاك.' : 'اختار منطقتك علشان تعرف رسوم التوصيل.';
     $('prov').hidden = !s.prov;
+    var mn = $('mode-note');
+    if (mn) {
+      if (mode === 'استلام من الفرع') mn.textContent = 'استلام من الفرع: من غير رسوم توصيل، وبيبقى جاهز أسرع.';
+      else mn.textContent = fe !== null ? 'توصيل لمنطقة ' + areaName() + ': ' + ar(fe) + ' ج.' : 'توصيل — اختار منطقتك علشان نحسب الرسوم.';
+    }
     var sh = document.querySelector('#sheet .sheet-head h2');
     if (sh) { sh.textContent = 'طلبك'; if (s.n) sh.appendChild(el('span', 'shcount', ar(s.n) + (s.n === 1 ? ' صنف' : ' أصناف'))); }
     var fs = $('footsum');
@@ -682,6 +710,15 @@
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
     loadOff();
     $('hero-call').href = 'tel:' + hotline;
+    $('hero-call').textContent = 'اتصل بينا ' + hotline;
+    var footNote = document.querySelector('.foot-note');
+    if (footNote && !document.querySelector('.foot-call')) {
+      var fc = el('p', 'muted foot-note foot-call');
+      fc.appendChild(document.createTextNode('أي حاجة في الطلب؟ كلمنا على '));
+      var la = el('a', '', hotline); la.href = 'tel:' + hotline; la.style.fontWeight = '700';
+      fc.appendChild(la);
+      footNote.parentNode.insertBefore(fc, footNote);
+    }
     render(); indexMenu(); refresh();
     setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.item img'), function (x) { x.classList.add('ld'); }); }, 3500);
     checkReturn();
