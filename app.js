@@ -39,6 +39,7 @@
     var shot = el('div', 'shot');
     if (it.img) { var im = el('img'); im.src = it.img; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name; shot.appendChild(im); }
     else {
+      card.className = 'item noimg';
       var ph = el('div', 'ph-empty');
       var ini = it.name.replace(/[^\u0621-\u064A]/g, '').slice(0, 1);
       if (ini) ph.appendChild(el('b', 'ph-ini', ini));
