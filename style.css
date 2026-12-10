@@ -15,7 +15,7 @@ img{max-width:100%}
 
 /* ---------- store header ---------- */
 .hero{position:relative;color:#fff;overflow:hidden;padding:calc(12px + env(safe-area-inset-top)) 16px 0;background:#2a1a14}
-.hero-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,14,10,.42) 0%,rgba(24,14,10,.72) 55%,rgba(20,12,9,.94) 100%),url(hero.jpg) center/cover;transform:scale(1.02)}
+.hero-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,11,8,.66) 0%,rgba(20,12,9,.62) 42%,rgba(18,11,8,.95) 100%),url(hero.jpg) center/cover}
 .hero-in{position:relative;padding-bottom:14px}
 .brandrow{display:flex;align-items:center;gap:10px}
 .logo{width:46px;height:46px;border-radius:14px;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.28);background:#fff;object-fit:contain}
@@ -137,7 +137,9 @@ section.cat h2:before{content:"";width:4px;height:19px;border-radius:3px;backgro
 .muted{color:var(--ink2);font-size:12px;line-height:1.8}
 .seg{display:flex;background:#f4eee6;border-radius:14px;padding:4px;margin:10px 0;gap:4px}
 .seg button{flex:1;border:0;background:none;border-radius:11px;min-height:44px;font-weight:700;font-size:13.5px;color:var(--ink2)}
-.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.seg button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#payseg{flex-direction:column;gap:5px}
+#payseg button{text-align:start;padding:0 15px;min-height:47px;font-size:13.5px}
 .field{display:block;margin:13px 0;font-size:13px;font-weight:700;color:var(--ink2)}
 .field select,.field input,.field textarea{display:block;width:100%;margin-top:6px;min-height:46px;padding:10px 13px;border:1px solid var(--line);border-radius:13px;background:#faf7f3;font-size:16px;font-weight:400;color:var(--ink)}
 .field select:focus,.field input:focus,.field textarea:focus{outline:2px solid rgba(150,57,34,.22);background:#fff}
@@ -157,17 +159,20 @@ section.cat h2:before{content:"";width:4px;height:19px;border-radius:3px;backgro
 .feenote{margin:-4px 0 10px;font-weight:700;color:#8a5a12;font-size:12.5px}
 
 /* ---------- suggest ---------- */
-.sug{margin:14px 14px 0;padding:4px 14px 14px;background:linear-gradient(165deg,#fff8ec,#fdf6ee);border:1px solid #f0e2cc;border-radius:20px}
-.sug h2{font-size:17px;margin:14px 0 10px;font-weight:800;letter-spacing:-.2px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
+.sug{margin:10px 0 0;padding:0 0 4px}
+.sug h2{font-size:13px;margin:6px 16px 8px;font-weight:700;color:var(--ink2);letter-spacing:0}
+.chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:0 14px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none}
 .chips button{border:1px solid #ecdfca;background:#fff;border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;font-size:13.5px;color:var(--ink)}
 .chips button:active{background:#f6ead8}
-.sugrow{display:flex;gap:8px;margin-top:11px}
+.sugrow{display:flex;gap:8px;margin:10px 14px 0}
 .sugrow input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:13px;padding:8px 13px;font-size:16px;background:#fff;min-width:0}
 .sugrow button{min-height:46px;border:0;border-radius:13px;background:var(--brand);color:#fff;font-weight:800;padding:0 18px;font-size:14.5px}
-.sugnote{font-size:12.5px;color:#6b5a4e;background:#f7f2ea;border-radius:12px;padding:9px 12px;line-height:1.8}
-.sugitem{margin:10px 0;box-shadow:0 2px 10px rgba(28,18,12,.07)}
-.aibtn{margin-top:9px;width:100%;min-height:44px;border:1px dashed #e0cdae;background:#fffdf7;border-radius:13px;font-weight:700;color:var(--ink2);font-size:13.5px}
+.sugnote{font-size:12.5px;color:#6b5a4e;background:#f7f2ea;border-radius:12px;padding:9px 12px;line-height:1.8;margin:10px 14px}
+.sugitem{margin:10px 14px;box-shadow:var(--sh)}
+#sug-res:not(:empty){margin-bottom:4px}
+.aibtn{margin:9px 14px 0;width:calc(100% - 28px);min-height:44px;border:1px dashed #e0cdae;background:#fffdf7;border-radius:13px;font-weight:700;color:var(--ink2);font-size:13.5px}
 .aibtn[disabled]{opacity:.55}
 
 /* ---------- feedback ---------- */
