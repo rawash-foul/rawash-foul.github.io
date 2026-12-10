@@ -35,41 +35,60 @@
   }
 
   function buildItem(it, c, prov) {
-        var row = el('div', 'item' + (it.prices ? '' : ' single')); row.dataset.s = norm(it.name + ' ' + c.title);
-        if (it.img) { var im = el('img', 'ph'); im.src = it.img; im.loading = 'lazy'; im.alt = it.name; im.width = 64; im.height = 64; row.appendChild(im); row.className += ' hasimg'; } else { var pl = el('img', 'ph phold'); pl.src = 'icon-192.png'; pl.loading = 'lazy'; pl.alt = ''; pl.setAttribute('aria-hidden', 'true'); pl.width = 64; pl.height = 64; row.appendChild(pl); row.className += ' hasimg'; }
-        if (it.prices) {
-          row.appendChild(el('div', 'name', it.name));
-          if (it.detail) row.appendChild(el('div', 'detail', it.detail));
-          var opts = el('div', 'opts');
-          it.prices.forEach(function (p, i) {
-            var o = el('div', 'opt'); var lb = el('span', 'lbl', BREADS[i]); lb.appendChild(el('b', '', ar(p) + ' ج')); o.appendChild(lb);
-            o.appendChild(stepper(c.id + '|' + it.name + '|' + BREADS[i], it.name + ' (' + BREADS[i] + ')', p, prov)); opts.appendChild(o);
-          });
-          row.appendChild(opts);
-        } else {
-          var info = el('div', 'name'); info.appendChild(document.createTextNode(it.name));
-          info.appendChild(el('div', 'price', ar(it.price) + ' ج'));
-          if (it.detail) info.appendChild(el('div', 'detail', it.detail));
-          row.appendChild(info);
-          row.appendChild(stepper(c.id + '|' + it.name, it.name, it.price, prov));
-        }
-    return row;
+    var card = el('article', 'item'); card.dataset.s = norm(it.name + ' ' + c.title);
+    var shot = el('div', 'shot');
+    if (it.img) { var im = el('img'); im.src = it.img; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name; shot.appendChild(im); }
+    else {
+      var ph = el('div', 'ph-empty');
+      var ini = it.name.replace(/[^\u0621-\u064A]/g, '').slice(0, 1);
+      if (ini) ph.appendChild(el('b', 'ph-ini', ini));
+      shot.appendChild(ph);
+    }
+    shot.appendChild(el('span', 'pricepill', it.prices ? 'من ' + ar(Math.min.apply(null, it.prices)) + ' ج' : ar(it.price) + ' ج'));
+    if (prov) shot.appendChild(el('span', 'provbadge', 'سعر مبدئي'));
+    card.appendChild(shot);
+    var body = el('div', 'body');
+    if (it.prices) {
+      body.appendChild(el('div', 'name', it.name));
+      if (it.detail) body.appendChild(el('div', 'detail', it.detail));
+      var opts = el('div', 'opts');
+      it.prices.forEach(function (p, i) {
+        var o = el('div', 'opt');
+        var lb = el('span', 'lbl', BREADS[i]); lb.appendChild(el('b', '', ar(p) + ' ج')); o.appendChild(lb);
+        o.appendChild(stepper(c.id + '|' + it.name + '|' + BREADS[i], it.name + ' (' + BREADS[i] + ')', p, prov));
+        opts.appendChild(o);
+      });
+      body.appendChild(opts);
+    } else {
+      var row = el('div', 'row'), info = el('div', 'info');
+      info.appendChild(el('div', 'name', it.name));
+      if (it.detail) info.appendChild(el('div', 'detail', it.detail));
+      row.appendChild(info);
+      row.appendChild(stepper(c.id + '|' + it.name, it.name, it.price, prov));
+      body.appendChild(row);
+    }
+    card.appendChild(body);
+    return card;
   }
 
   function render() {
     var nav = $('cats'), menu = $('menu'); nav.textContent = ''; menu.textContent = ''; steppers = [];
     data.categories.forEach(function (c) {
       var prov = !!(c.note && c.note.indexOf('أبريل') > -1);
-      var a = el('a', '', c.title); a.href = '#c-' + c.id; a.dataset.id = c.id; nav.appendChild(a);
-      var sec = el('section', 'cat'); sec.id = 'c-' + c.id; sec.dataset.id = c.id; sec.appendChild(el('h2', '', c.title));
+      var a = el('a'); a.href = '#c-' + c.id; a.dataset.id = c.id;
+      var ring = el('span', 'ring'), thumb = null;
+      for (var i = 0; i < c.items.length && !thumb; i++) if (c.items[i].img) thumb = c.items[i].img;
+      if (thumb) { var ti = el('img'); ti.src = String(thumb).replace(/^m\//, ''); ti.loading = 'lazy'; ti.decoding = 'async'; ti.alt = ''; ring.appendChild(ti); }
+      else { ring.className = 'ring ph'; ring.appendChild(el('b', '', c.title.replace(/[^\u0621-\u064A]/g, '').slice(0, 2))); }
+      a.appendChild(ring); a.appendChild(el('span', 'lbl', c.title)); nav.appendChild(a);
+      var sec = el('section', 'cat'); sec.id = 'c-' + c.id; sec.dataset.id = c.id;
+      sec.appendChild(el('h2', '', c.title));
       if (c.note) sec.appendChild(el('p', 'sub', c.note));
       c.items.forEach(function (it) { sec.appendChild(buildItem(it, c, prov)); });
       menu.appendChild(sec);
     });
     var b = $('branches'); b.textContent = ''; b.appendChild(el('h2', '', 'الفروع والتواصل'));
     data.branches.forEach(function (x) { var c = el('div', 'bcard' + (x.name.indexOf('مدينتي') > -1 ? ' warn' : '')); c.appendChild(el('b', '', x.name)); c.appendChild(el('span', 'open24', 'مفتوح ٢٤ ساعة')); c.appendChild(el('span', '', x.detail));
-      var T = null;
-      if (T) { var tr = el('div', 'brow'); var ta = el('a', '', T[1]); ta.href = T[0]; ta.target = '_blank'; ta.rel = 'noopener'; tr.appendChild(ta); c.appendChild(tr); }
       var BP = branchPage(x.name);
       if (BP) { var pr = el('div', 'brow'); var pa = el('a', '', BP[1]); pa.href = BP[0]; pr.appendChild(pa); c.appendChild(pr); }
       b.appendChild(c); });
@@ -78,7 +97,7 @@
     var t = el('a', '', 'اتصل ' + hotline); t.href = 'tel:' + hotline; r.appendChild(t);
     var m = el('a', '', 'الفروع على الخريطة'); m.href = data.maps; m.target = '_blank'; m.rel = 'noopener'; r.appendChild(m);
     b.appendChild(r);
-    $('note').textContent = 'الأسعار دي لفروع السويس والملاحة الجديدة والسلام بس. فرع مدينتي ليه منيو وأسعار مختلفة مش موجودة هنا. أسعار الأطباق والسندوتشات من المنيو المطبوع في نوفمبر ٢٠٢٦، وأقسام علب الفول وأقراص الطعمية والطاسات والحلو والمشروبات لسه بأسعار منيو أبريل ٢٠٢٦.';
+    $('note').textContent = 'الأسعار دي لفروع السويس والملاحة الجديدة والسلام بس. فرع مدينتي ليه منيو وأسعار مختلفة مش موجودة هنا. الإجمالي النهائي بيتأكد من المطعم على واتساب.';
     spy();
   }
 
@@ -117,6 +136,7 @@
     var s = totals();
     $('cartbar').hidden = s.n === 0;
     $('cart-count').textContent = ar(s.n); $('cart-total').textContent = ar(s.t) + ' ج';
+    var nb = $('bn-count'); if (nb) { nb.textContent = ar(s.n); nb.hidden = s.n === 0; }
     var L = $('lines'); L.textContent = '';
     s.lines.forEach(function (l) {
       var r = el('div', 'line'); var nm = el('div', 'l-name', l.name); nm.appendChild(el('small', '', ar(l.price) + ' ج للواحد' + (l.prov ? ' · سعر مبدئي' : ''))); r.appendChild(nm);
@@ -446,7 +466,7 @@
     var notes = r.tags.filter(function (t) { return TAGS[t]; }).map(function (t) { return TAGS[t].label + ': ' + TAGS[t].note; });
     if (r.budget) notes.push('في حدود ' + ar(r.budget) + ' ج للصنف.');
     if (notes.length) box.appendChild(el('p', 'sugnote', notes.join(' ')));
-    r.items.forEach(function (x) { var row = buildItem(x.it, x.c, x.prov); steppers[steppers.length - 1].sug = true; row.classList.add('sugitem'); var cat = el('div', 'detail', x.c.title); row.insertBefore(cat, row.firstChild); box.appendChild(row); });
+    r.items.forEach(function (x) { var row = buildItem(x.it, x.c, x.prov); steppers[steppers.length - 1].sug = true; row.classList.add('sugitem'); var cat = el('div', 'detail', x.c.title); var cb = row.querySelector('.body'); if (cb) cb.insertBefore(cat, cb.firstChild); box.appendChild(row); });
     box.appendChild(el('p', 'muted', 'التصنيف حسب اسم الصنف بس. اسأل المطعم عن المكونات لو عندك حساسية أو صيام.'));
   }
   (function () {
@@ -557,5 +577,13 @@
     render(); indexMenu(); refresh();
     checkReturn();
   });
+  /* bottom nav */
+  var bnCart = $('bn-cart'), bnMenu = $('bn-menu'), bnSug = $('bn-sug'), bnBr = $('bn-branches');
+  function navOn(b) { Array.prototype.forEach.call(document.querySelectorAll('.bottomnav button'), function (x) { x.classList.toggle('on', x === b); }); }
+  if (bnCart) bnCart.onclick = function () { navOn(bnCart); $('sheet').hidden = false; };
+  if (bnMenu) bnMenu.onclick = function () { navOn(bnMenu); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  if (bnSug) bnSug.onclick = function () { navOn(bnSug); $('sug').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  if (bnBr) bnBr.onclick = function () { navOn(bnBr); $('branches').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
