@@ -1,4 +1,5 @@
 (function () {
+  document.body.classList.add('js');
   var BREADS = ['شامي', 'بلدي', 'كيزر'];
   var AR = '٠١٢٣٤٥٦٧٨٩';
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
@@ -20,6 +21,7 @@
   var toastT;
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 1400); }
   function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+  function bump(n) { if (!n) return; n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }
 
   function add(k, name, price, prov) { var l = cart[k] || { name: name, price: price, qty: 0, prov: prov }; l.qty++; cart[k] = l; store(KEY, cart); buzz(); if (l.qty === 1) toast('اتضاف: ' + name); refresh(); }
   function rem(k) { var l = cart[k]; if (!l) return; l.qty--; if (l.qty <= 0) delete cart[k]; store(KEY, cart); buzz(); refresh(); }
@@ -29,7 +31,7 @@
     function draw() {
       s.textContent = ''; var q = cart[k] ? cart[k].qty : 0;
       if (q > 0) { var m = el('button', '', '−'); m.type = 'button'; m.setAttribute('aria-label', 'إنقاص ' + name); m.onclick = function () { rem(k); }; s.appendChild(m); s.appendChild(el('span', 'q', ar(q))); }
-      var p = el('button', 'add', '+'); p.type = 'button'; p.setAttribute('aria-label', 'إضافة ' + name); p.onclick = function () { add(k, name, price, prov); }; s.appendChild(p);
+      var p = el('button', 'add', '+'); p.type = 'button'; p.setAttribute('aria-label', 'إضافة ' + name); p.onclick = function () { add(k, name, price, prov); bump(p); }; s.appendChild(p);
     }
     draw(); steppers.push(draw); return s;
   }
@@ -37,7 +39,8 @@
   function buildItem(it, c, prov) {
     var card = el('article', 'item'); card.dataset.s = norm(it.name + ' ' + c.title);
     var shot = el('div', 'shot');
-    if (it.img) { var im = el('img'); im.src = it.img; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name; shot.appendChild(im); }
+    if (it.img) { var im = el('img'); im.src = it.img; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name;
+      im.onload = function () { im.classList.add('ld'); }; if (im.complete && im.naturalWidth) im.classList.add('ld'); shot.appendChild(im); }
     else {
       card.className = 'item noimg';
       var ph = el('div', 'ph-empty');
@@ -72,6 +75,21 @@
     return card;
   }
 
+  var revealIO = null;
+  function reveal() {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.item:not(.in)'));
+    if (!('IntersectionObserver' in window)) { cards.forEach(function (x) { x.classList.add('in'); }); return; }
+    if (revealIO) revealIO.disconnect();
+    revealIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
+    cards.forEach(function (x) { revealIO.observe(x); });
+  }
+  function skeleton(n) {
+    var m = $('menu'); if (!m) return;
+    for (var i = 0; i < n; i++) { var s = el('div', 'skel'); s.appendChild(el('div', 'sk-shot')); s.appendChild(el('div', 'sk-b')); s.appendChild(el('div', 'sk-b s')); m.appendChild(s); }
+  }
+
   function render() {
     var nav = $('cats'), menu = $('menu'); nav.textContent = ''; menu.textContent = ''; steppers = [];
     data.categories.forEach(function (c) {
@@ -83,7 +101,7 @@
       else { ring.className = 'ring ph'; ring.appendChild(el('b', '', c.title.replace(/[^\u0621-\u064A]/g, '').slice(0, 2))); }
       a.appendChild(ring); a.appendChild(el('span', 'lbl', c.title)); nav.appendChild(a);
       var sec = el('section', 'cat'); sec.id = 'c-' + c.id; sec.dataset.id = c.id;
-      sec.appendChild(el('h2', '', c.title));
+      var hd = el('h2', '', c.title); hd.appendChild(el('span', 'catcount', ar(c.items.length) + ' صنف')); sec.appendChild(hd);
       if (c.note) sec.appendChild(el('p', 'sub', c.note));
       c.items.forEach(function (it) { sec.appendChild(buildItem(it, c, prov)); });
       menu.appendChild(sec);
@@ -99,7 +117,7 @@
     var m = el('a', '', 'الفروع على الخريطة'); m.href = data.maps; m.target = '_blank'; m.rel = 'noopener'; r.appendChild(m);
     b.appendChild(r);
     $('note').textContent = 'الأسعار دي لفروع السويس والملاحة الجديدة والسلام بس. فرع مدينتي ليه منيو وأسعار مختلفة مش موجودة هنا. الإجمالي النهائي بيتأكد من المطعم على واتساب.';
-    spy();
+    spy(); reveal();
   }
 
   /* The branch pages that exist, so the branch list on the main page links to them. */
@@ -131,6 +149,7 @@
     return null;
   }
   function areaName() { var v = $('area').value; return v === '__ask' ? 'منطقة تانية (محتاج أعرف الرسوم)' : v; }
+  var lastN = -1;
   function refresh() {
     if (lastBranch !== $('branch').value) { lastBranch = $('branch').value; fillAreas(); }
     steppers.forEach(function (d) { d(); });
@@ -147,6 +166,11 @@
     var fe = areaFee(); $('total').textContent = fe !== null ? 'الإجمالي: ' + ar(s.t) + ' + ' + ar(fe) + ' توصيل = ' + ar(s.t + fe) + ' ج' : 'الإجمالي: ' + ar(s.t) + ' ج (بدون التوصيل)';
     var fn = $('fee-note'); fn.hidden = mode !== 'توصيل' || !s.n; fn.textContent = $('area').value === '__ask' ? 'المطعم هيقولك رسوم التوصيل لمنطقتك لما يأكد الطلب.' : fe !== null ? 'رسوم التوصيل لمنطقة ' + areaName() + ': ' + ar(fe) + ' ج. المطعم بيأكد الإجمالي النهائي معاك.' : 'اختار منطقتك علشان تعرف رسوم التوصيل.';
     $('prov').hidden = !s.prov;
+    var sh = document.querySelector('#sheet .sheet-head h2');
+    if (sh) { sh.textContent = 'طلبك'; if (s.n) sh.appendChild(el('span', 'shcount', ar(s.n) + (s.n === 1 ? ' صنف' : ' أصناف'))); }
+    var fs = $('footsum');
+    if (fs) { var fb = fs.querySelector('b'); if (fb) fb.textContent = ar(s.t) + ' ج' + (fe !== null ? ' + ' + ar(fe) + ' توصيل' : ''); }
+    if (s.n !== lastN) { bump($('cart-count')); bump($('bn-count')); lastN = s.n; }
     if (s.n === 0) $('sheet').hidden = true;
     buildLink(); reorderBtn();
   }
@@ -364,7 +388,26 @@
   $('open-cart').onclick = function () { $('sheet').hidden = false; };
   $('close-cart').onclick = function () { $('sheet').hidden = true; };
   $('sheet').onclick = function (e) { if (e.target === $('sheet')) $('sheet').hidden = true; };
+  (function sheetFoot() {
+    var send = $('send'); if (!send || !send.parentNode) return;
+    var wrap = el('div', 'sheetfoot');
+    var sum = el('div', 'footsum'); sum.id = 'footsum';
+    sum.appendChild(el('span', '', 'الإجمالي')); sum.appendChild(el('b', '', '٠ ج'));
+    send.parentNode.insertBefore(wrap, send);
+    wrap.appendChild(sum); wrap.appendChild(send);
+  })();
   $('clear').onclick = function () { cart = {}; store(KEY, cart); refresh(); };
+  (function phoneCheck() {
+    var ph = $('phone'); if (!ph) return;
+    var hint = el('span', 'hint'); hint.id = 'ph-hint'; ph.parentNode.appendChild(hint);
+    function run() {
+      var v = ph.value.replace(/[^\d]/g, ''), ok = /^01\d{9}$/.test(v);
+      ph.classList.toggle('ok', !!v && ok); ph.classList.toggle('warn', !!v && !ok);
+      hint.className = 'hint' + (!v ? '' : ok ? ' show ok' : ' show warn');
+      hint.textContent = !v ? '' : ok ? 'رقم سليم' : 'الرقم لازم ١١ رقم ويبدأ بـ ٠١';
+    }
+    ph.addEventListener('input', run); if (ph.value) run();
+  })();
   ['branch', 'name', 'phone', 'address', 'notes', 'email'].forEach(function (id) { $(id).addEventListener('input', function () { buildLink(); saveProf(); }); $(id).addEventListener('change', function () { buildLink(); saveProf(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('.seg:not(#payseg) button'), function (b) { b.onclick = function () { mode = b.dataset.m; Array.prototype.forEach.call(document.querySelectorAll('.seg:not(#payseg) button'), function (x) { x.classList.toggle('on', x === b); }); saveProf(); buildLink(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (b) { b.onclick = function () { pay = b.dataset.p; Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (x) { x.classList.toggle('on', x === b); }); $('payinfo').hidden = pay !== 'إنستاباي أو محفظة'; payMsg(''); buildLink(); }; });
@@ -467,7 +510,7 @@
     var notes = r.tags.filter(function (t) { return TAGS[t]; }).map(function (t) { return TAGS[t].label + ': ' + TAGS[t].note; });
     if (r.budget) notes.push('في حدود ' + ar(r.budget) + ' ج للصنف.');
     if (notes.length) box.appendChild(el('p', 'sugnote', notes.join(' ')));
-    r.items.forEach(function (x) { var row = buildItem(x.it, x.c, x.prov); steppers[steppers.length - 1].sug = true; row.classList.add('sugitem'); var cat = el('div', 'detail', x.c.title); var cb = row.querySelector('.body'); if (cb) cb.insertBefore(cat, cb.firstChild); box.appendChild(row); });
+    r.items.forEach(function (x) { var row = buildItem(x.it, x.c, x.prov); steppers[steppers.length - 1].sug = true; row.classList.add('sugitem', 'in'); var cat = el('div', 'detail', x.c.title); var cb = row.querySelector('.body'); if (cb) cb.insertBefore(cat, cb.firstChild); box.appendChild(row); });
     box.appendChild(el('p', 'muted', 'التصنيف حسب اسم الصنف بس. اسأل المطعم عن المكونات لو عندك حساسية أو صيام.'));
   }
   (function () {
@@ -552,7 +595,8 @@
     if (!load('rawash.bar', false)) {
       var bar = el('div', 'installbar'); bar.appendChild(el('span', '', 'ثبّت رواش كتطبيق على موبايلك'));
       var go = el('button', 'go', 'إزاي؟'); go.type = 'button'; go.onclick = showGuide; bar.appendChild(go);
-      var x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.onclick = function () { bar.remove(); store('rawash.bar', true); }; bar.appendChild(x);
+      var x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق'); x.onclick = function () { bar.remove(); store('rawash.bar', true); if ($('getapp')) $('getapp').hidden = false; }; bar.appendChild(x);
+      if ($('getapp')) $('getapp').hidden = true;
       document.body.insertBefore(bar, document.body.firstChild);
     }
   }
@@ -571,11 +615,13 @@
 
   var payOnlineBtn = $('pay-online');
   if (payOnlineBtn) payOnlineBtn.hidden = !PAYCFG.api;
+  skeleton(3);
   fetch('menu.json?v=2').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
     $('hero-call').href = 'tel:' + hotline;
     render(); indexMenu(); refresh();
+    setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.item img'), function (x) { x.classList.add('ld'); }); }, 3500);
     checkReturn();
   });
   /* bottom nav */

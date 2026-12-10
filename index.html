@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="فول محمود رواش">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>#splash{position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:min(52vw,220px);height:auto;border-radius:28px;box-shadow:0 10px 30px rgba(150,57,34,.18);animation:sp .9s ease both}#splash b{font-size:26px;color:#963922;animation:sp .9s .15s ease both}#splash i{font-style:normal;color:#8a6b5e;font-size:14px;animation:sp .9s .3s ease both}@keyframes sp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}</style>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=28">
 <style>
 .orderok{margin:10px 0;padding:14px;border:1px solid #cfe6d2;background:#f1faf2;border-radius:16px;display:flex;flex-direction:column;gap:6px}
 .orderok b{font-size:22px;color:#963922}
@@ -41,14 +41,20 @@
       <button id="install" class="install" hidden type="button">ثبّت التطبيق</button>
       <button id="share" class="ghost" type="button" hidden aria-label="مشاركة">مشاركة</button>
     </div>
-    <h1>فول محمود رواش</h1>
-    <p class="tag">رواش أصل الحكاية، من سنة ١٩١٤</p>
-    <span class="open24">مفتوح ٢٤ ساعة</span>
+    <div class="herocopy">
+      <p class="kicker">فول · طعمية · طاسات</p>
+      <h1>فول محمود رواش</h1>
+      <p class="tag">رواش أصل الحكاية، من سنة ١٩١٤</p>
+    </div>
+    <div class="shelf" aria-hidden="true"><img src="p114.jpg" alt="" width="92" height="92" loading="eager" decoding="async"><img src="p2.jpg" alt="" width="92" height="92" loading="eager" decoding="async"><img src="p4.jpg" alt="" width="92" height="92" loading="eager" decoding="async"></div>
+    <div class="herometa">
+      <span class="open24">مفتوح ٢٤ ساعة</span>
+      <span class="branchchip">بتطلب من <b>فروعنا في السويس</b></span>
+    </div>
     <div class="cta">
       <a class="btn wa" id="hero-wa" href="#" target="_blank" rel="noopener">اطلب على واتساب</a>
       <a class="btn alt" id="hero-call" href="#">اتصل بينا</a>
     </div>
-    <div class="strip" aria-hidden="true"><img src="p4.jpg" alt="" loading="lazy"><img src="p2.jpg" alt="" loading="lazy"><img src="p22.jpg" alt="" loading="lazy"><img src="p9.jpg" alt="" loading="lazy"><img src="p25.jpg" alt="" loading="lazy"></div>
     <button type="button" class="reorder" id="reorder" hidden></button>
     <button type="button" class="getapp" id="getapp" hidden>حمّل التطبيق على موبايلك</button>
   </div>
@@ -115,6 +121,7 @@
     <div id="lines"></div>
     <p class="total" id="total"></p>
     <p class="muted" id="prov" hidden>في أصناف أسعارها لسه مبدئية (من منيو أبريل ٢٠٢٦) والمطعم هيأكد السعر.</p>
+    <p class="lab">الاستلام</p>
     <div class="seg" role="group" aria-label="طريقة الاستلام">
       <button type="button" data-m="توصيل" class="on">توصيل</button>
       <button type="button" data-m="استلام من الفرع">استلام من الفرع</button>
@@ -146,6 +153,7 @@
       <select id="area"></select>
     </label>
     <p class="muted feenote" id="fee-note" hidden></p>
+    <p class="lab">بياناتك</p>
     <label class="field">الاسم
       <input id="name" type="text" autocomplete="name" placeholder="اسمك">
     </label>
@@ -174,6 +182,6 @@
 <script src="pay-config.js?v=22"></script>
 <script src="areas.js?v=18"></script>
 <script src="areageo.js?v=18"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

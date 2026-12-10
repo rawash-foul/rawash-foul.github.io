@@ -1,7 +1,7 @@
 /* Rawash service worker: keeps the app shell and the menu on the phone so the
  * app opens (and still shows the menu) with no connection. The payment Worker
  * and EasyKash are other origins and are never cached. */
-var CACHE = 'rawash-v30';
+var CACHE = 'rawash-v31';
 
 // Without these the app cannot start, so a failure here should fail the install.
 var CORE = ['./', 'index.html', 'style.css', 'app.js', 'pay-config.js', 'manifest.webmanifest', 'status.html'];
@@ -11,7 +11,7 @@ var CORE = ['./', 'index.html', 'style.css', 'app.js', 'pay-config.js', 'manifes
 var REST = [
   'menu.json', 'areas.js', 'areageo.js',
   'icon-192.png', 'icon-512.png', 'maskable-192.png', 'maskable-512.png', 'apple-touch-icon.png',
-  'hero.jpg', 'p4.jpg', 'p2.jpg', 'p22.jpg', 'p9.jpg', 'p25.jpg',
+  'p114.jpg', 'p2.jpg', 'p4.jpg',
   'tahrir.html', 'malaha.html', 'salam.html',
   'kitchen-salam.html', 'kitchen-tahrir.html', 'kitchen-malaha.html'
 ];
