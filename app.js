@@ -65,6 +65,12 @@
       var g = el('p', 'muted guest-note', 'مش محتاج حساب ولا باسورد ولا كود — اسمك ورقمك وبس.');
       var sech = dSec.querySelector('.sech');
       dSec.insertBefore(g, sech ? sech.nextSibling : dSec.firstChild);
+      var acc = el('div', 'acccard');
+      acc.appendChild(el('b', '', 'بياناتك بتفضل معاك'));
+      ['طلب أسرع: اسمك ورقمك وعنوانك بيتحفظوا على موبايلك، مش بتكتبهم كل مرة.',
+       'اطلب تاني بضغطة: آخر أوردر ليك بيفتح في السلة، وتقدر تعدّل فيه قبل ما تبعت.',
+       'الجديد والعروض بتظهر في أول المنيو، مش محتاج تسأل عنها.'].forEach(function (t) { acc.appendChild(el('span', 'accrow', t)); });
+      g.parentNode.insertBefore(acc, g.nextSibling);
     }
   })();
 
@@ -91,7 +97,7 @@
   }
   (function () {
     var st = document.createElement('style');
-    st.textContent = '.item.off .shot img{filter:grayscale(1);opacity:.42}.item.off .step{display:none}.item.off .shot{position:relative}.item.off .offtag{position:absolute;inset-inline-start:8px;bottom:8px;background:#7a2b22;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}.line.l-off{opacity:.75}.line.l-off .l-name{text-decoration:line-through}';
+    st.textContent = '.acccard{background:#fbf7f1;border:1px solid #e6dccf;border-radius:14px;padding:10px 12px;margin:8px 0 4px}.acccard b{display:block;color:#963922;margin-bottom:6px}.accrow{display:block;font-size:13px;color:#5c4a41;margin:4px 0;padding-inline-start:14px;position:relative}.accrow:before{content:"•";position:absolute;inset-inline-start:0;color:#963922}.cat.top h2{color:#963922}.item.off .shot img{filter:grayscale(1);opacity:.42}.item.off .step{display:none}.item.off .shot{position:relative}.item.off .offtag{position:absolute;inset-inline-start:8px;bottom:8px;background:#7a2b22;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}.line.l-off{opacity:.75}.line.l-off .l-name{text-decoration:line-through}';
     document.head.appendChild(st);
   })();
 
@@ -152,6 +158,18 @@
 
   function render() {
     var nav = $('cats'), menu = $('menu'); nav.textContent = ''; menu.textContent = ''; steppers = [];
+    /* The study's Cook Door lesson: three items at the top, not a wall of 172.
+       'new' is what the restaurant wants to push this week; if it is empty we
+       show the items real orders actually chose most. */
+    var IDX = {};
+    data.categories.forEach(function (c) { c.items.forEach(function (it) { IDX[c.id + '|' + it.name] = { it: it, c: c }; }); });
+    var TD = (data['new'] && data['new'].items && data['new'].items.length) ? data['new'] : data.top;
+    if (TD && TD.items && TD.items.length) {
+      var ts = el('section', 'cat top'); ts.id = 'c-top'; ts.dataset.id = 'top';
+      var th2 = el('h2', '', TD.title || 'الجديد عندنا'); ts.appendChild(th2);
+      TD.items.forEach(function (k) { var o = IDX[k]; if (o) ts.appendChild(buildItem(o.it, o.c, !!(o.c.note && o.c.note.indexOf('أبريل') > -1))); });
+      menu.appendChild(ts);
+    }
     data.categories.forEach(function (c) {
       var prov = !!(c.note && c.note.indexOf('أبريل') > -1);
       var a = el('a'); a.href = '#c-' + c.id; a.dataset.id = c.id;
@@ -705,7 +723,7 @@
   var payOnlineBtn = $('pay-online');
   if (payOnlineBtn) payOnlineBtn.hidden = !PAYCFG.api;
   skeleton(3);
-  fetch('menu.json?v=5').then(function (r) { return r.json(); }).then(function (d) {
+  fetch('menu.json?v=6').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
     loadOff();
