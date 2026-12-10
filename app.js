@@ -570,7 +570,7 @@
 
   var payOnlineBtn = $('pay-online');
   if (payOnlineBtn) payOnlineBtn.hidden = !PAYCFG.api;
-  fetch('menu.json').then(function (r) { return r.json(); }).then(function (d) {
+  fetch('menu.json?v=2').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
     $('hero-call').href = 'tel:' + hotline;
