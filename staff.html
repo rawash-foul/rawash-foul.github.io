@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الموظفين والكودات | فول محمود رواش</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f2320">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{--brand:#963922;--bg:#f3efe8;--ink:#221b18;--muted:#7d6a60;--line:#ddd3c6;--ok:#2e7d32;--warn:#b26a00;--bad:#a3271b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 70px}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+header b{color:var(--brand);font-size:18px;flex:1}
+input,select,button{font:inherit}
+input,select{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;width:100%}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.gate{max-width:400px;margin:36px auto;text-align:center}
+.gate input{text-align:center;font-size:22px;letter-spacing:6px;margin:10px 0}
+.btn{border:0;border-radius:12px;padding:11px 14px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn.warn{background:var(--warn)}
+.btn.bad{background:var(--bad)}
+.btn.small{padding:7px 10px;font-size:13px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h2{font-size:15px;margin:0 0 10px;color:var(--brand)}
+.hint{font-size:12px;color:var(--muted)}
+.err{font-size:13px;color:var(--bad);margin-top:8px}
+.who{font-size:13px;color:var(--brand);background:#f6ece4;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:600}
+.person{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-bottom:1px dashed var(--line)}
+.person:last-child{border:0;padding-bottom:0}
+.person .nm{font-weight:700}
+.person .br{font-size:13px;color:var(--muted)}
+.person.off{opacity:.55}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#f1e7dd;color:#6b4c3d}
+.tag.on{background:#e8f5e9;color:#256d29}
+.tag.owner{background:#ede7f6;color:#4527a0}
+.sheet{position:fixed;inset:0;background:rgba(20,14,12,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:9}
+.sheet[hidden]{display:none}
+.sheet .box{background:#fff;border-radius:20px;padding:20px;max-width:380px;width:100%;text-align:center}
+.pinbig{font-size:44px;font-weight:800;letter-spacing:10px;color:var(--brand);margin:10px 0 4px;direction:ltr}
+a{color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate" class="card gate" hidden>
+    <b style="color:#963922;font-size:18px">الموظفين والكودات</b>
+    <p class="hint" id="gatetext">اكتب كود صاحب المطعم</p>
+    <input id="pin" type="tel" inputmode="numeric" autocomplete="off" placeholder="••••••" maxlength="6">
+    <button class="btn" id="go" style="width:100%">دخول</button>
+    <p class="err" id="gateerr" hidden></p>
+    <p class="hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><a href="kitchen.html">رجوع للوحة الطلبات</a></p>
+  </div>
+
+  <div id="claim" class="card gate" hidden>
+    <b style="color:#963922;font-size:18px">أول مرة — اعمل كودك</b>
+    <p class="hint">الكود القديم بتاع اللوحة بيتحول لكود خاص بيك انت بس. حدد كود جديد ٦ أرقام.</p>
+    <input id="c_legacy" type="tel" inputmode="numeric" autocomplete="off" placeholder="الكود القديم" maxlength="6">
+    <input id="c_new" type="tel" inputmode="numeric" autocomplete="off" placeholder="الكود الجديد" maxlength="6">
+    <input id="c_new2" type="tel" inputmode="numeric" autocomplete="off" placeholder="تأكيد الكود الجديد" maxlength="6">
+    <button class="btn" id="claimgo" style="width:100%">خلاص، اعمل الكود</button>
+    <p class="err" id="claimerr" hidden></p>
+  </div>
+
+  <div id="page" hidden>
+    <header>
+      <b>الموظفين والكودات</b>
+      <span class="who" id="who"></span>
+      <button class="btn ghost small" id="toboard">لوحة الطلبات</button>
+      <button class="btn ghost small" id="logout">خروج</button>
+    </header>
+
+    <div class="card">
+      <h2>كاشير جديد</h2>
+      <div class="row" style="margin-bottom:8px">
+        <input id="n_name" placeholder="اسم الكاشير" style="flex:2;min-width:160px">
+        <select id="n_branch" style="flex:1;min-width:150px"></select>
+      </div>
+      <button class="btn" id="addbtn">ضيف الكاشير وطلعله كود</button>
+      <p class="hint" id="adderr" hidden style="color:var(--bad)"></p>
+    </div>
+
+    <div class="card">
+      <h2>الفريق</h2>
+      <p class="hint" id="liststatus">بنحمّل...</p>
+      <div id="list"></div>
+    </div>
+
+    <div class="card">
+      <h2>كودي أنا</h2>
+      <div class="row" style="margin-bottom:8px">
+        <input id="m_cur" type="tel" inputmode="numeric" placeholder="الكود الحالي" maxlength="6" style="flex:1;min-width:130px">
+        <input id="m_new" type="tel" inputmode="numeric" placeholder="الكود الجديد" maxlength="6" style="flex:1;min-width:130px">
+      </div>
+      <button class="btn ghost" id="mybtn">غيّر كودي</button>
+      <p class="hint" id="myerr" hidden style="color:var(--bad)"></p>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="box">
+    <p class="hint" id="sheetwho"></p>
+    <div class="pinbig" id="sheetpin"></div>
+    <p class="hint" id="sheetnote">اكتب الكود ده للكاشير دلوقتي — مش هيتعرض تاني.</p>
+    <button class="btn" id="sheetok" style="width:100%;margin-top:12px">تم، قفلته</button>
+  </div>
+</div>
+
+<script src="pay-config.js?v=23"></script>
+<script>
+(function () {
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function $(id) { return document.getElementById(id); }
+  var api = ((window.RAWASH_PAY || {}).api || '').replace(/\/+$/, '');
+  var KEYTOK = 'rawash.staff.token';
+  var token = '', me = { name: '', role: '' }, branches = [], staff = [];
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function auth() { return { 'Content-Type': 'application/json', 'x-staff-token': token }; }
+
+  function show(which) {
+    $('gate').hidden = which !== 'gate';
+    $('claim').hidden = which !== 'claim';
+    $('page').hidden = which !== 'page';
+  }
+
+  function apiGet(path) {
+    return fetch(api + path, { cache: 'no-store', headers: auth() }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    });
+  }
+  function apiPost(path, body) {
+    return fetch(api + path, { method: 'POST', headers: auth(), body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    });
+  }
+
+  function boot() {
+    if (!api) { $('gatetext').textContent = 'الـ api مش متظبط في pay-config.js'; show('gate'); return; }
+    apiGet('/api/staff/state').then(function (o) {
+      if (!o.ok) { $('gatetext').textContent = 'الخدمة مش متظبطة لسه'; show('gate'); return; }
+      branches = o.j.branches || [];
+      if (token) return load();
+      if (!o.j.ownerExists) { show('claim'); return; }
+      show('gate');
+    }).catch(function () { $('gatetext').textContent = 'مفيش نت — افتح الصفحة تاني'; show('gate'); });
+  }
+
+  function load() {
+    apiGet('/api/staff/list').then(function (o) {
+      if (!o.ok) {
+        if (o.j && o.j.error === 'unauthorized') { token = ''; try { localStorage.removeItem(KEYTOK); } catch (e) {} boot(); return; }
+        if (o.j && o.j.error === 'forbidden') { $('gatetext').textContent = 'الصفحة دي لصاحب المطعم بس'; show('gate'); return; }
+        $('liststatus').textContent = 'مشكلة: ' + ((o.j && (o.j.message || o.j.error)) || 'مش قادرين نجيب الفريق');
+        return;
+      }
+      staff = o.j.staff || [];
+      branches = o.j.branches || branches;
+      show('page');
+      paint();
+    }).catch(function () { $('liststatus').textContent = 'مفيش نت — جرّب تاني'; });
+  }
+
+  function paint() {
+    $('who').textContent = (me.name || 'صاحب المطعم');
+    var sel = $('n_branch');
+    if (!sel.options.length) {
+      branches.forEach(function (b) { var o = el('option', '', b); o.value = b; sel.appendChild(o); });
+    }
+    var list = $('list');
+    list.textContent = '';
+    if (!staff.length) { list.appendChild(el('p', 'hint', 'مفيش كاشيرين مسجلين لسه.')); $('liststatus').textContent = ''; return; }
+    $('liststatus').textContent = ar(staff.length) + ' على الفريق';
+    staff.forEach(function (s) {
+      var row = el('div', 'person' + (s.active ? '' : ' off'));
+      var left = el('div');
+      left.appendChild(el('div', 'nm', s.name));
+      left.appendChild(el('div', 'br', s.role === 'owner' ? 'كل الفروع' : s.branch));
+      var tags = el('div', 'row');
+      tags.style.marginTop = '4px';
+      tags.appendChild(el('span', 'tag ' + (s.role === 'owner' ? 'owner' : (s.active ? 'on' : '')), s.role === 'owner' ? 'صاحب المطعم' : (s.active ? 'شغال' : 'موقوف')));
+      if (s.lastSeenAt) tags.appendChild(el('span', 'tag', 'آخر دخول ' + shortWhen(s.lastSeenAt)));
+      left.appendChild(tags);
+      row.appendChild(left);
+
+      if (s.role !== 'owner') {
+        var acts = el('div', 'acts');
+        var bPin = el('button', 'btn ghost small', 'كود جديد');
+        bPin.onclick = function () { newCode(s, bPin); };
+        acts.appendChild(bPin);
+        var bTog = el('button', 'btn ghost small', s.active ? 'وقّفه' : 'شغّله');
+        bTog.onclick = function () { toggle(s, bTog); };
+        acts.appendChild(bTog);
+        var bDel = el('button', 'btn ghost small bad', 'امسحه');
+        bDel.onclick = function () { removeStaff(s, bDel); };
+        acts.appendChild(bDel);
+        row.appendChild(acts);
+      }
+      list.appendChild(row);
+    });
+  }
+
+  function shortWhen(iso) {
+    try {
+      var d = new Date(iso), now = new Date();
+      var sameDay = d.toDateString() === now.toDateString();
+      if (sameDay) return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function showCode(name, pin) {
+    $('sheetwho').textContent = name;
+    $('sheetpin').textContent = pin;
+    $('sheet').hidden = false;
+  }
+  $('sheetok').onclick = function () { $('sheet').hidden = true; };
+
+  function newCode(s, btn) {
+    if (!confirm('كود جديد لـ ' + s.name + '؟ الكود القديم هيتوقف وكل الأجهزة اللي داخلة بيه هتخرج.')) return;
+    btn.disabled = true;
+    apiPost('/api/staff/pin', { id: s.id }).then(function (o) {
+      btn.disabled = false;
+      if (!o.ok) { alert((o.j && (o.j.message || o.j.error)) || 'مش قادرين نغيّر الكود'); return; }
+      showCode(s.name, o.j.pin);
+      load();
+    }).catch(function () { btn.disabled = false; alert('مفيش نت — جرّب تاني'); });
+  }
+
+  function toggle(s, btn) {
+    btn.disabled = true;
+    apiPost('/api/staff/update', { id: s.id, active: !s.active }).then(function (o) {
+      btn.disabled = false;
+      if (!o.ok) { alert((o.j && (o.j.message || o.j.error)) || 'مش قادرين نحدّث'); return; }
+      load();
+    }).catch(function () { btn.disabled = false; alert('مفيش نت — جرّب تاني'); });
+  }
+
+  function removeStaff(s, btn) {
+    if (!confirm('تمسح ' + s.name + ' خالص؟ مش هيقدر يدخل تاني، ولو رجّعته هتطلعله كود جديد.')) return;
+    btn.disabled = true;
+    apiPost('/api/staff/remove', { id: s.id }).then(function (o) {
+      btn.disabled = false;
+      if (!o.ok) { alert((o.j && (o.j.message || o.j.error)) || 'مش قادرين نمسحه'); return; }
+      load();
+    }).catch(function () { btn.disabled = false; alert('مفيش نت — جرّب تاني'); });
+  }
+
+  $('addbtn').onclick = function () {
+    var name = ($('n_name').value || '').trim();
+    var branch = $('n_branch').value;
+    $('adderr').hidden = true;
+    if (name.length < 2) { $('adderr').hidden = false; $('adderr').textContent = 'اكتب اسم الكاشير'; return; }
+    $('addbtn').disabled = true;
+    apiPost('/api/staff/add', { name: name, branch: branch }).then(function (o) {
+      $('addbtn').disabled = false;
+      if (!o.ok) { $('adderr').hidden = false; $('adderr').textContent = (o.j && (o.j.message || o.j.error)) || 'مش قادرين نضيفه'; return; }
+      $('n_name').value = '';
+      showCode(o.j.staff.name + ' — ' + o.j.staff.branch, o.j.pin);
+      load();
+    }).catch(function () { $('addbtn').disabled = false; $('adderr').hidden = false; $('adderr').textContent = 'مفيش نت — جرّب تاني'; });
+  };
+
+  $('mybtn').onclick = function () {
+    var cur = ($('m_cur').value || '').replace(/[^0-9]/g, '');
+    var nx = ($('m_new').value || '').replace(/[^0-9]/g, '');
+    $('myerr').hidden = true;
+    $('myerr').style.color = 'var(--bad)';
+    if (cur.length !== 6 || nx.length !== 6) { $('myerr').hidden = false; $('myerr').textContent = 'الكودين لازم ٦ أرقام'; return; }
+    $('mybtn').disabled = true;
+    apiPost('/api/staff/my-pin', { current: cur, next: nx }).then(function (o) {
+      $('mybtn').disabled = false;
+      if (!o.ok) { $('myerr').hidden = false; $('myerr').textContent = (o.j && (o.j.message || o.j.error)) || 'مش قادرين نغيّره'; return; }
+      $('m_cur').value = ''; $('m_new').value = '';
+      $('myerr').hidden = false;
+      $('myerr').style.color = 'var(--ok)';
+      $('myerr').textContent = 'اتغيّر. استخدم الكود الجديد في الدخول الجاي.';
+    }).catch(function () { $('mybtn').disabled = false; $('myerr').hidden = false; $('myerr').textContent = 'مفيش نت — جرّب تاني'; });
+  };
+
+  function login(pin) {
+    return fetch(api + '/api/staff/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin }) }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    });
+  }
+
+  $('go').onclick = function () {
+    var v = ($('pin').value || '').replace(/[^0-9]/g, '');
+    $('gateerr').hidden = true;
+    if (v.length !== 6) { $('gateerr').hidden = false; $('gateerr').textContent = 'الكود ٦ أرقام'; return; }
+    $('go').disabled = true;
+    login(v).then(function (o) {
+      $('go').disabled = false;
+      if (!o.ok) {
+        var j = o.j || {};
+        $('gateerr').hidden = false;
+        if (j.error === 'locked') { $('gateerr').textContent = 'اتقفل بعد محاولات غلط — استنى ' + ar(Math.max(1, Math.ceil((j.retryAfter || 900) / 60))) + ' دقيقة'; }
+        else $('gateerr').textContent = j.message || 'الكود غلط';
+        return;
+      }
+      if (!o.j.staff || o.j.staff.role !== 'owner') { $('gateerr').hidden = false; $('gateerr').textContent = 'الصفحة دي لصاحب المطعم بس'; return; }
+      token = o.j.token; me = o.j.staff;
+      try { localStorage.setItem(KEYTOK, token); } catch (e) {}
+      $('pin').value = '';
+      load();
+    }).catch(function () { $('go').disabled = false; $('gateerr').hidden = false; $('gateerr').textContent = 'مفيش نت — جرّب تاني'; });
+  };
+
+  $('claimgo').onclick = function () {
+    var legacy = ($('c_legacy').value || '').replace(/[^0-9]/g, '');
+    var a = ($('c_new').value || '').replace(/[^0-9]/g, '');
+    var b = ($('c_new2').value || '').replace(/[^0-9]/g, '');
+    $('claimerr').hidden = true;
+    if (legacy.length !== 6 || a.length !== 6) { $('claimerr').hidden = false; $('claimerr').textContent = 'الكودين لازم ٦ أرقام'; return; }
+    if (a !== b) { $('claimerr').hidden = false; $('claimerr').textContent = 'الكود الجديد مش متطابق'; return; }
+    $('claimgo').disabled = true;
+    apiPost('/api/staff/claim-owner', { legacy: legacy, pin: a }).then(function (o) {
+      $('claimgo').disabled = false;
+      if (!o.ok) { $('claimerr').hidden = false; $('claimerr').textContent = (o.j && (o.j.message || o.j.error)) || 'مش قادرين نعمل الكود'; return; }
+      token = o.j.token; me = o.j.staff; branches = o.j.branches || [];
+      try { localStorage.setItem(KEYTOK, token); } catch (e) {}
+      $('c_legacy').value = ''; $('c_new').value = ''; $('c_new2').value = '';
+      load();
+    }).catch(function () { $('claimgo').disabled = false; $('claimerr').hidden = false; $('claimerr').textContent = 'مفيش نت — جرّب تاني'; });
+  };
+
+  $('logout').onclick = function () {
+    var t = token;
+    token = '';
+    try { localStorage.removeItem(KEYTOK); } catch (e) {}
+    if (t) fetch(api + '/api/staff/logout', { method: 'POST', headers: { 'x-staff-token': t } }).catch(function () {});
+    show('gate');
+  };
+  $('toboard').onclick = function () { location.href = 'kitchen.html'; };
+
+  try { token = localStorage.getItem(KEYTOK) || ''; } catch (e) {}
+  boot();
+})();
+</script>
+</body>
+</html>

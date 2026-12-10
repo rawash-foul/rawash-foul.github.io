@@ -44,6 +44,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);backgrou
 .stage.cancelled{background:#a3271b}
 .empty{color:var(--muted);text-align:center;padding:24px}
 .hint{font-size:12px;color:var(--muted)}
+.who{font-size:13px;color:var(--brand);background:#f6ece4;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:600}
 a{color:var(--brand)}
 @media (min-width:700px){ .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} .grid .card{margin:0} }
 /* ---- 80mm order ticket (styles live here, shown only when printing) ---- */
@@ -77,22 +78,20 @@ body.preview .ticket{display:block}
 <div class="wrap">
   <div id="gate" class="card gate" hidden>
     <b style="color:#963922;font-size:18px">لوحة الطلبات — فول محمود رواش</b>
-    <p class="hint">اكتب الرقم السري بتاع الفرع</p>
+    <p class="hint">اكتب الكود بتاعك (٦ أرقام)</p>
     <input id="pin" type="tel" inputmode="numeric" autocomplete="off" placeholder="••••••">
     <button class="btn" id="go" style="width:100%">دخول</button>
-    <p class="hint" id="gateerr" hidden style="color:#a3271b">الرقم غلط</p>
+    <p class="hint" id="gateerr" hidden style="color:#a3271b">الكود غلط</p>
+    <p class="hint" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">صاحب المطعم؟ <a href="staff.html">الموظفين والكودات</a></p>
   </div>
 
   <div id="board" hidden>
     <header>
       <b>لوحة الطلبات</b>
-      <select id="branch">
-        <option value="">كل الفروع</option>
-        <option value="السويس (التحرير)">السويس (التحرير)</option>
-        <option value="الملاحة الجديدة">الملاحة الجديدة</option>
-        <option value="السلام">السلام</option>
-      </select>
+      <span class="who" id="who"></span>
+      <select id="branch" hidden></select>
       <button class="btn ghost small" id="refresh">تحديث</button>
+      <button class="btn ghost small" id="stafflink" hidden>الموظفين</button>
       <button class="btn ghost small" id="logout">خروج</button>
     </header>
     <p class="hint" id="status">بنحمّل...</p>
@@ -100,18 +99,17 @@ body.preview .ticket{display:block}
   </div>
 </div>
 <div class="ticket" id="ticket" aria-hidden="true"></div>
-<script src="pay-config.js?v=22"></script>
+<script src="pay-config.js?v=23"></script>
 <script>
 (function () {
   var AR = '٠١٢٣٤٥٦٧٨٩';
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function $(id) { return document.getElementById(id); }
-  var KEYPIN = 'rawash.kitchen.pin', KEYBR = 'rawash.kitchen.branch';
-  var KEYPRINT = 'rawash.kitchen.printed.v2' + ((window.KITCHEN_BRANCH && window.KITCHEN_BRANCH.slug) ? '.' + window.KITCHEN_BRANCH.slug : '');
+  var KEYTOK = 'rawash.staff.token', KEYBR = 'rawash.staff.branch';
+  var KEYPRINT = 'rawash.kitchen.printed.v3' + ((window.KITCHEN_BRANCH && window.KITCHEN_BRANCH.slug) ? '.' + window.KITCHEN_BRANCH.slug : '');
   var printed = {}, primed = false, queue = [], printing = false;
   var api = ((window.RAWASH_PAY || {}).api || '').replace(/\/+$/, '');
-  var LOCKB = window.KITCHEN_BRANCH || null;
-  var pin = '', branch = '', timer = null;
+  var token = '', branch = '', me = { name: '', branch: '', role: '' }, branches = [], timer = null;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function hhmm(iso) { try { return new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
@@ -238,42 +236,6 @@ body.preview .ticket{display:block}
     if (fresh.length) runQueue();
   }
 
-  function gate(on) {
-    $('gate').hidden = !on; $('board').hidden = on;
-  }
-
-  function start() {
-    gate(false);
-    if ($('branch')) $('branch').value = branch;
-    load();
-    if (timer) clearInterval(timer);
-    timer = setInterval(function () { if (!document.hidden) load(); }, 20000);
-  }
-
-  function load() {
-    if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; return; }
-    var url = api + '/api/kitchen/orders' + (branch ? '?branch=' + encodeURIComponent(branch) : '');
-    fetch(url, { cache: 'no-store', headers: { 'x-kitchen-pin': pin } })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (o) {
-        if (!o.ok) {
-          if (o.j && o.j.error === 'bad_pin') { stop(); gate(true); $('gateerr').hidden = false; return; }
-          if (o.j && o.j.error === 'locked') {
-            stop();
-            var mins = Math.max(1, Math.ceil((o.j.retryAfter || 900) / 60));
-            $('status').textContent = 'الرقم السري اتقفل بعد محاولات غلط. استنى ' + ar(mins) + ' دقيقة أو كلم صاحب المطعم.';
-            return;
-          }
-          $('status').textContent = 'مشكلة: ' + ((o.j && (o.j.message || o.j.error)) || 'مش قادرين نجيب الطلبات');
-          return;
-        }
-        render(o.j);
-      })
-      .catch(function () { $('status').textContent = 'مفيش نت — بنحاول تاني'; });
-  }
-
-  function stop() { if (timer) clearInterval(timer); timer = null; }
-
   var NEXT = { received: ['preparing', 'ابدأ التحضير', 'btn'], preparing: ['ready', 'جاهز', 'btn ok'], ready: ['done', 'اتسلّم', 'btn'] };
 
   function render(data) {
@@ -363,7 +325,7 @@ body.preview .ticket{display:block}
     btn.disabled = true;
     fetch(api + '/api/kitchen/stage', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-kitchen-pin': pin },
+      headers: { 'Content-Type': 'application/json', 'x-staff-token': token },
       body: JSON.stringify({ id: o.id, stage: stage })
     })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -374,25 +336,105 @@ body.preview .ticket{display:block}
       .catch(function () { btn.disabled = false; alert('مفيش نت — جرّب تاني'); });
   }
 
-  /* ---- gate ---- */
-  loadPrinted();
-  try { pin = localStorage.getItem(KEYPIN) || ''; branch = localStorage.getItem(KEYBR) || ''; } catch (e) {}
-  if (LOCKB) branch = LOCKB.name;
-  if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; gate(false); }
-  else if (pin) start(); else gate(true);
+  function gate(on) { $('gate').hidden = !on; $('board').hidden = on; }
 
-  $('go').onclick = function () {
+  function paintWho(data) {
+    me = data.me || me;
+    branches = data.branches || branches;
+    if ($('who')) $('who').textContent = (me.name || '') + (me.role === 'owner' ? ' · صاحب المطعم' : (me.branch ? ' · ' + me.branch : ''));
+    if ($('stafflink')) $('stafflink').hidden = me.role !== 'owner';
+    var sel = $('branch');
+    if (!sel) return;
+    if (me.role !== 'owner') { sel.hidden = true; return; }
+    sel.hidden = false;
+    if (!sel.options.length) {
+      var o0 = el('option', '', 'كل الفروع'); o0.value = ''; sel.appendChild(o0);
+      branches.forEach(function (b) { var o = el('option', '', b); o.value = b; sel.appendChild(o); });
+      sel.value = branch;
+    }
+  }
+
+  function start() {
+    gate(false);
+    load();
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () { if (!document.hidden) load(); }, 20000);
+  }
+
+  function load() {
+    if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; return; }
+    var url = api + '/api/kitchen/orders' + (branch && me.role === 'owner' ? '?branch=' + encodeURIComponent(branch) : '');
+    fetch(url, { cache: 'no-store', headers: { 'x-staff-token': token } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        if (!o.ok) {
+          if (o.j && (o.j.error === 'unauthorized')) { signOut(true); $('gateerr').hidden = true; return; }
+          if (o.j && o.j.error === 'locked') {
+            stop();
+            var mins = Math.max(1, Math.ceil((o.j.retryAfter || 900) / 60));
+            $('status').textContent = 'اتقفل مؤقتًا بعد محاولات غلط. استنى ' + ar(mins) + ' دقيقة أو كلم صاحب المطعم.';
+            return;
+          }
+          $('status').textContent = 'مشكلة: ' + ((o.j && (o.j.message || o.j.error)) || 'مش قادرين نجيب الطلبات');
+          return;
+        }
+        paintWho(o.j);
+        render(o.j);
+      })
+      .catch(function () { $('status').textContent = 'مفيش نت — بنحاول تاني'; });
+  }
+
+  function stop() { if (timer) clearInterval(timer); timer = null; }
+
+  function signOut(silent) {
+    var t = token;
+    token = ''; branch = '';
+    try { localStorage.removeItem(KEYTOK); } catch (e) {}
+    stop(); gate(true);
+    if (t && !silent) fetch(api + '/api/staff/logout', { method: 'POST', headers: { 'x-staff-token': t } }).catch(function () {});
+  }
+
+  function doLogin() {
     var v = ($('pin').value || '').replace(/[^0-9]/g, '');
-    if (v.length < 4) { $('gateerr').hidden = false; return; }
-    pin = v;
-    try { localStorage.setItem(KEYPIN, pin); } catch (e) {}
-    $('gateerr').hidden = true;
-    start();
-  };
-  $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
-  if ($('branch')) $('branch').onchange = function () { branch = $('branch').value; try { localStorage.setItem(KEYBR, branch); } catch (e) {} load(); };
+    $('gateerr').hidden = false;
+    if (v.length !== 6) { $('gateerr').textContent = 'الكود ٦ أرقام'; return; }
+    $('go').disabled = true;
+    fetch(api + '/api/staff/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: v }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        $('go').disabled = false;
+        if (!o.ok) {
+          var j = o.j || {};
+          if (j.error === 'locked') {
+            var mins = Math.max(1, Math.ceil((j.retryAfter || 900) / 60));
+            $('gateerr').textContent = 'اتقفل بعد محاولات غلط — استنى ' + ar(mins) + ' دقيقة';
+          } else {
+            $('gateerr').textContent = j.message || 'الكود غلط';
+          }
+          return;
+        }
+        token = o.j.token;
+        me = o.j.staff || me;
+        branches = o.j.branches || [];
+        try { localStorage.setItem(KEYTOK, token); } catch (e) {}
+        $('pin').value = '';
+        $('gateerr').hidden = true;
+        start();
+      })
+      .catch(function () { $('go').disabled = false; $('gateerr').textContent = 'مفيش نت — جرّب تاني'; });
+  }
+
+  loadPrinted();
+  try { token = localStorage.getItem(KEYTOK) || ''; branch = localStorage.getItem(KEYBR) || ''; } catch (e) {}
+  if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; gate(false); }
+  else if (token) start(); else gate(true);
+
+  $('go').onclick = doLogin;
+  $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
   $('refresh').onclick = function () { load(); };
-  $('logout').onclick = function () { try { localStorage.removeItem(KEYPIN); } catch (e) {} stop(); pin = ''; gate(true); };
+  $('logout').onclick = function () { signOut(false); };
+  if ($('stafflink')) $('stafflink').onclick = function () { location.href = 'staff.html'; };
+  if ($('branch')) $('branch').onchange = function () { branch = $('branch').value; try { localStorage.setItem(KEYBR, branch); } catch (e) {} load(); };
 })();
 </script>
 </body>
