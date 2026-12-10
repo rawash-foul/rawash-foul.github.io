@@ -107,9 +107,10 @@ body.preview .ticket{display:block}
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function $(id) { return document.getElementById(id); }
   var KEYPIN = 'rawash.kitchen.pin', KEYBR = 'rawash.kitchen.branch';
-  var KEYPRINT = 'rawash.kitchen.printed.v2';
+  var KEYPRINT = 'rawash.kitchen.printed.v2' + ((window.KITCHEN_BRANCH && window.KITCHEN_BRANCH.slug) ? '.' + window.KITCHEN_BRANCH.slug : '');
   var printed = {}, primed = false, queue = [], printing = false;
   var api = ((window.RAWASH_PAY || {}).api || '').replace(/\/+$/, '');
+  var LOCKB = window.KITCHEN_BRANCH || null;
   var pin = '', branch = '', timer = null;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -243,7 +244,7 @@ body.preview .ticket{display:block}
 
   function start() {
     gate(false);
-    $('branch').value = branch;
+    if ($('branch')) $('branch').value = branch;
     load();
     if (timer) clearInterval(timer);
     timer = setInterval(function () { if (!document.hidden) load(); }, 20000);
@@ -376,6 +377,7 @@ body.preview .ticket{display:block}
   /* ---- gate ---- */
   loadPrinted();
   try { pin = localStorage.getItem(KEYPIN) || ''; branch = localStorage.getItem(KEYBR) || ''; } catch (e) {}
+  if (LOCKB) branch = LOCKB.name;
   if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; gate(false); }
   else if (pin) start(); else gate(true);
 
@@ -388,7 +390,7 @@ body.preview .ticket{display:block}
     start();
   };
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
-  $('branch').onchange = function () { branch = $('branch').value; try { localStorage.setItem(KEYBR, branch); } catch (e) {} load(); };
+  if ($('branch')) $('branch').onchange = function () { branch = $('branch').value; try { localStorage.setItem(KEYBR, branch); } catch (e) {} load(); };
   $('refresh').onclick = function () { load(); };
   $('logout').onclick = function () { try { localStorage.removeItem(KEYPIN); } catch (e) {} stop(); pin = ''; gate(true); };
 })();
