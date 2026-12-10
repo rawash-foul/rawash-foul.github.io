@@ -139,7 +139,7 @@ section.cat h2:before{content:"";width:4px;height:19px;border-radius:3px;backgro
 .seg{display:flex;background:#f4eee6;border-radius:14px;padding:4px;margin:10px 0;gap:4px}
 .seg button{flex:1;border:0;background:none;border-radius:11px;min-height:44px;font-weight:700;font-size:13.5px;color:var(--ink2)}
 .seg button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.08)}
-#payseg{background:transparent;padding:0;gap:8px}
+#payseg{flex-direction:column;background:transparent;padding:0;gap:8px}
 #payseg button{background:#faf7f3;border:1px solid var(--line);border-radius:13px;text-align:start;padding:0 15px;min-height:48px;font-size:13.5px;font-weight:600;color:var(--ink);box-shadow:none}
 #payseg button.on{background:#fff;border-color:var(--brand);color:var(--brand);font-weight:800;box-shadow:0 2px 12px rgba(150,57,34,.12)}
 .field{display:block;margin:13px 0;font-size:13px;font-weight:700;color:var(--ink2)}
