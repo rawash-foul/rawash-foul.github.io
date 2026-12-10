@@ -8,6 +8,7 @@
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var cart = load(KEY, {}), prof = load(PKEY, { mode: 'توصيل' }), last = load(LKEY, null);
+  var OFF = {};  /* items this branch has switched off: '<cat>|<item>' */
   var ENDPOINT = '', TOKEN = '';
   var pay = 'كاش عند الاستلام';
   var ONLINE = 'اونلاين (كارت أو محفظة)';
@@ -44,8 +45,35 @@
     'rolls': 'm/u09.jpg', 'side-dishes': 'm/p103.jpg', 'extra-sandwiches': 'm/p65.jpg',
     'pans': 'm/t14.jpg', 'drinks': 'm/p59.jpg' };
   function imgOf(it, c) { return it.img || FAMILY[c.id] || ''; }
+  /* ---- per-branch availability: one menu, each branch switches items off ---- */
+  function baseKey(k) { return String(k).split('|').slice(0, 2).join('|'); }
+  function offLines() { return Object.keys(cart).filter(function (k) { return !!OFF[baseKey(k)]; }).map(function (k) { return cart[k].name; }); }
+  function applyOff() {
+    Array.prototype.forEach.call(document.querySelectorAll('.item'), function (card) {
+      var k = card.dataset.k; if (!k) return;
+      var off = !!OFF[k];
+      card.classList.toggle('off', off);
+      var tag = card.querySelector('.offtag');
+      if (off && !tag) { var shot = card.querySelector('.shot'); if (shot) shot.appendChild(el('span', 'offtag', 'خلص في الفرع ده')); }
+      if (!off && tag) tag.parentNode.removeChild(tag);
+    });
+  }
+  function loadOff() {
+    var br = $('branch') && $('branch').value, api = (PAYCFG.api || '').replace(/\/+$/, '');
+    if (!br || !api) return;
+    fetch(api + '/api/menu/availability?branch=' + encodeURIComponent(br), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { OFF = {}; ((j && j.off) || []).forEach(function (k) { OFF[k] = 1; }); applyOff(); refresh(); })
+      .catch(function () {});
+  }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.item.off .shot img{filter:grayscale(1);opacity:.42}.item.off .step{display:none}.item.off .shot{position:relative}.item.off .offtag{position:absolute;inset-inline-start:8px;bottom:8px;background:#7a2b22;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}.line.l-off{opacity:.75}.line.l-off .l-name{text-decoration:line-through}';
+    document.head.appendChild(st);
+  })();
+
   function buildItem(it, c, prov) {
-    var card = el('article', 'item'); card.dataset.s = norm(it.name + ' ' + c.title);
+    var card = el('article', 'item'); card.dataset.s = norm(it.name + ' ' + c.title); card.dataset.k = c.id + '|' + it.name;
     var shot = el('div', 'shot');
     var src = imgOf(it, c);
     if (src) { var im = el('img'); im.src = src; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name;
@@ -160,7 +188,7 @@
   function areaName() { var v = $('area').value; return v === '__ask' ? 'منطقة تانية (محتاج أعرف الرسوم)' : v; }
   var lastN = -1;
   function refresh() {
-    if (lastBranch !== $('branch').value) { lastBranch = $('branch').value; fillAreas(); }
+    if (lastBranch !== $('branch').value) { lastBranch = $('branch').value; fillAreas(); loadOff(); }
     steppers.forEach(function (d) { d(); });
     var s = totals();
     $('cartbar').hidden = s.n === 0;
@@ -175,6 +203,7 @@
       var main = el('div', 'l-main');
       main.appendChild(el('b', 'l-name', l.name));
       main.appendChild(el('small', '', ar(l.price) + ' ج للواحد' + (l.prov ? ' · سعر مبدئي' : '')));
+      if (OFF[baseKey(l.k)]) { r.className = 'line l-off'; main.appendChild(el('small', 'l-off-note', 'خلص في الفرع ده — شيله علشان تكمل')); }
       r.appendChild(main);
       var right = el('div', 'l-right');
       right.appendChild(el('span', 'l-total', ar(l.qty * l.price) + ' ج'));
@@ -215,6 +244,13 @@
   function buildLink() {
     var s = totals(); var a = $('send');
     var online = pay === ONLINE;
+    if (offLines().length) {
+      a.href = '#'; a.removeAttribute('target'); a.classList.add('dis');
+      a.textContent = 'شيل اللي خلص: ' + offLines().join('، ');
+      $('addr-f').hidden = mode !== 'توصيل'; $('area-f').hidden = mode !== 'توصيل';
+      var ef0 = $('email-f'); if (ef0) ef0.hidden = true;
+      return;
+    }
     if (online) { a.href = '#'; a.removeAttribute('target'); }
     else { a.href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent(orderText(s.lines, s.t)); a.target = '_blank'; }
     var ok = ready(); a.classList.toggle('dis', !ok);
@@ -242,6 +278,7 @@
   function payReady() {
     var s = totals();
     if (!s.n) return { ok: false, why: 'اختار حاجة من المنيو' };
+    if (offLines().length) return { ok: false, why: 'شيل الأصناف اللي خلصت من السلة: ' + offLines().join('، ') };
     if (!PAYCFG.api) return { ok: false, why: 'الدفع الأونلاين لسه مش متظبط' };
     if (s.prov) return { ok: false, why: 'في أصناف سعرها لسه مبدئي (منيو أبريل)، فالسعر مش نهائي. ابعت الطلب على واتساب والمطعم يأكد.' };
     if (mode === 'توصيل' && $('area').value === '__ask') return { ok: false, why: 'منطقتك مش في القايمة فمش عارفين رسوم التوصيل. ابعت الطلب على واتساب.' };
@@ -643,6 +680,7 @@
   fetch('menu.json?v=5').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
+    loadOff();
     $('hero-call').href = 'tel:' + hotline;
     render(); indexMenu(); refresh();
     setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.item img'), function (x) { x.classList.add('ld'); }); }, 3500);

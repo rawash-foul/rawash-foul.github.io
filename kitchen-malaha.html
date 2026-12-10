@@ -72,6 +72,10 @@ body.preview .ticket{display:block}
   .wrap{display:none !important}
   .ticket{display:block !important}
 }
+.agroup{margin:10px 0}
+.agtitle{display:block;font-size:13px;color:#7d6a60;margin-bottom:6px}
+.pill{display:inline-block;margin:0 0 6px 6px;padding:6px 10px;border-radius:999px;border:1px solid #ddd3c6;background:#fff;color:#221b18;font-size:13px;cursor:pointer}
+.pill.off{background:#7a2b22;border-color:#7a2b22;color:#fff}
 </style>
 </head>
 <body>
@@ -90,11 +94,17 @@ body.preview .ticket{display:block}
       <b>لوحة الطلبات — الملاحة الجديدة</b>
       <span class="who" id="who"></span>
       <select id="branch" hidden></select>
-      <button class="btn ghost small" id="refresh">تحديث</button>
+      <button class="btn ghost small" id="availbtn">المتاح في الفرع</button>
       <button class="btn ghost small" id="stafflink" hidden>الموظفين</button>
       <button class="btn ghost small" id="logout">خروج</button>
     </header>
     <p class="hint" id="status">بنحمّل...</p>
+    <div class="card" id="avail" hidden>
+      <b style="color:#963922">المتاح في الفرع</b>
+      <p class="hint" id="availstatus">بنحمّل المنيو...</p>
+      <input id="availq" type="search" placeholder="دوّر على صنف" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #ddd3c6;margin-bottom:8px">
+      <div id="availist"></div>
+    </div>
     <div id="list"></div>
   </div>
 </div>
@@ -355,6 +365,64 @@ body.preview .ticket{display:block}
     }
   }
 
+  /* ---- availability: one menu, each branch switches off what it ran out of ---- */
+  var MENU = null, OFFSET = {};
+  function availBranch() { return branch || (me && me.branch) || ''; }
+  function openAvail() {
+    var box = $('avail');
+    box.hidden = !box.hidden;
+    if (!box.hidden) availLoad();
+  }
+  function availLoad() {
+    var br = availBranch();
+    if (!br) { $('availstatus').textContent = 'اختار الفرع الأول من فوق'; return; }
+    $('availstatus').textContent = 'بنحمّل المنيو...';
+    var first = MENU ? Promise.resolve(MENU) : fetch('menu.json?v=5').then(function (r) { return r.json(); }).then(function (j) { MENU = j; return j; });
+    first.then(function (m) {
+      return fetch(api + '/api/menu/availability?branch=' + encodeURIComponent(br), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { OFFSET = {}; ((j && j.off) || []).forEach(function (k) { OFFSET[k] = 1; }); availPaint(m, br); });
+    }).catch(function () { $('availstatus').textContent = 'مش قادرين نحمّل — جرّب تحديث'; });
+  }
+  function availPaint(m, br) {
+    $('availstatus').textContent = 'الفرع: ' + br + ' — دوس على الصنف اللي خلص، ويدوس تاني يرجع';
+    var box = $('availist'); box.textContent = '';
+    m.categories.forEach(function (c) {
+      var g = el('div', 'agroup');
+      g.appendChild(el('b', 'agtitle', c.title));
+      c.items.forEach(function (it) {
+        var k = c.id + '|' + it.name;
+        var b = el('button', 'pill' + (OFFSET[k] ? ' off' : ''), it.name + (OFFSET[k] ? ' · خلص' : ''));
+        b.type = 'button'; b.dataset.k = k;
+        b.onclick = function () { toggleAvail(k, b); };
+        g.appendChild(b);
+      });
+      box.appendChild(g);
+    });
+    availFilter();
+  }
+  function availFilter() {
+    var q = ($('availq').value || '').trim();
+    Array.prototype.forEach.call($('availist').querySelectorAll('.pill'), function (b) { b.hidden = q ? b.textContent.indexOf(q) < 0 : false; });
+  }
+  function toggleAvail(k, btn) {
+    var br = availBranch(); if (!br) return;
+    var off = OFFSET[k] ? 0 : 1;
+    btn.disabled = true;
+    fetch(api + '/api/kitchen/availability', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-staff-token': token }, body: JSON.stringify({ branch: br, items: [{ k: k, off: off }] }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        btn.disabled = false;
+        if (!o.ok) { $('availstatus').textContent = (o.j && (o.j.message || o.j.error)) || 'مش عارفين نحفظ'; return; }
+        OFFSET = {}; ((o.j && o.j.off) || []).forEach(function (x) { OFFSET[x] = 1; });
+        var label = k.split('|')[1];
+        btn.className = 'pill' + (OFFSET[k] ? ' off' : '');
+        btn.textContent = label + (OFFSET[k] ? ' · خلص' : '');
+        $('availstatus').textContent = OFFSET[k] ? ('قفلنا ' + label + ' في ' + br) : ('رجّعنا ' + label + ' في ' + br);
+      })
+      .catch(function () { btn.disabled = false; $('availstatus').textContent = 'مفيش نت — جرّب تاني'; });
+  }
+
   function start() {
     gate(false);
     load();
@@ -433,6 +501,8 @@ body.preview .ticket{display:block}
   $('go').onclick = doLogin;
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
   $('refresh').onclick = function () { load(); };
+  if ($('availbtn')) $('availbtn').onclick = openAvail;
+  if ($('availq')) $('availq').oninput = availFilter;
   $('logout').onclick = function () { signOut(false); };
   if ($('stafflink')) $('stafflink').onclick = function () { location.href = 'staff.html'; };
   if ($('branch')) $('branch').onchange = function () { branch = $('branch').value; try { localStorage.setItem(KEYBR, branch); } catch (e) {} load(); };
