@@ -9,6 +9,7 @@
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var cart = load(KEY, {}), prof = load(PKEY, { mode: 'توصيل' }), last = load(LKEY, null);
   var OFF = {};  /* items this branch has switched off: '<cat>|<item>' */
+  var COUPON = load('rawash.coupon.v1', null);  /* {code, kind, value, min} */
   var ENDPOINT = '', TOKEN = '';
   var pay = 'كاش عند الاستلام';
   var ONLINE = 'اونلاين (كارت أو محفظة)';
@@ -74,6 +75,62 @@
     }
   })();
 
+  /* ---- coupons: a code is checked by the server, never by the browser ---- */
+  function couponDiscount(sub) {
+    if (!COUPON || !COUPON.code || !sub) return 0;
+    if (COUPON.min && sub < COUPON.min) return 0;
+    var d = COUPON.kind === 'percent' ? Math.round(sub * COUPON.value) / 100 : COUPON.value;
+    d = Math.round(d);
+    return Math.max(0, Math.min(d, sub));
+  }
+  function paintCoupon() {
+    var row = $('couponrow'); if (!row) return;
+    var link = row.querySelector('.cpn-open'), box = row.querySelector('.cpn-box');
+    if (COUPON && COUPON.code) {
+      link.textContent = 'كود ' + COUPON.code + ' متسجل · ' + (COUPON.kind === 'percent' ? ar(COUPON.value) + '٪' : ar(COUPON.value) + ' ج') + ' خصم';
+      link.classList.add('on');
+    } else { link.textContent = 'عندك كود خصم؟'; link.classList.remove('on'); }
+    if (box) box.hidden = true;
+  }
+  function applyCoupon() {
+    var api = (PAYCFG.api || '').replace(/\/+$/, ''), msg = $('cpn-msg');
+    var code = ($('cpn-in').value || '').trim().toUpperCase();
+    if (!api) return;
+    if (!code) { msg.textContent = 'اكتب الكود الأول'; return; }
+    msg.textContent = 'بنتأكد...';
+    var s = totals();
+    fetch(api + '/api/coupon/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, branch: $('branch').value, subtotal: s.t }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) {
+        if (!o.ok || !o.j || !o.j.ok) {
+          COUPON = null; store('rawash.coupon.v1', null); paintCoupon(); refresh();
+          msg.textContent = (o.j && o.j.message) || 'الكود مش شغال';
+          return;
+        }
+        COUPON = { code: o.j.code, kind: o.j.kind, value: o.j.value, min: o.j.min || 0 };
+        store('rawash.coupon.v1', COUPON); paintCoupon(); refresh();
+        toast('الكود اتطبق');
+      })
+      .catch(function () { msg.textContent = 'مفيش نت — جرّب تاني'; });
+  }
+  (function () {
+    var search = document.querySelector('.sticky .search');
+    if (!search || document.getElementById('couponrow')) return;
+    var row = el('div', 'cpn'); row.id = 'couponrow';
+    var link = el('button', 'cpn-open', 'عندك كود خصم؟'); link.type = 'button';
+    var box = el('div', 'cpn-box'); box.hidden = true;
+    var inp = el('input'); inp.id = 'cpn-in'; inp.type = 'text'; inp.placeholder = 'اكتب الكود'; inp.autocomplete = 'off';
+    var btn = el('button', 'cpn-apply', 'طبّق'); btn.type = 'button';
+    var msg = el('span', 'cpn-msg'); msg.id = 'cpn-msg';
+    box.appendChild(inp); box.appendChild(btn); box.appendChild(msg);
+    row.appendChild(link); row.appendChild(box);
+    search.parentNode.insertBefore(row, search.nextSibling);
+    link.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) inp.focus(); };
+    btn.onclick = applyCoupon;
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } });
+    paintCoupon();
+  })();
+
   /* ---- per-branch availability: one menu, each branch switches items off ---- */
   function baseKey(k) { return String(k).split('|').slice(0, 2).join('|'); }
   function offLines() { return Object.keys(cart).filter(function (k) { return !!OFF[baseKey(k)]; }).map(function (k) { return cart[k].name; }); }
@@ -97,7 +154,7 @@
   }
   (function () {
     var st = document.createElement('style');
-    st.textContent = '.acccard{background:#fbf7f1;border:1px solid #e6dccf;border-radius:14px;padding:10px 12px;margin:8px 0 4px}.acccard b{display:block;color:#963922;margin-bottom:6px}.accrow{display:block;font-size:13px;color:#5c4a41;margin:4px 0;padding-inline-start:14px;position:relative}.accrow:before{content:"•";position:absolute;inset-inline-start:0;color:#963922}.cat.top h2{color:#963922}.topstrip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}.topcard{flex:0 0 132px;scroll-snap-align:start;background:#fff;border:1px solid #e6dccf;border-radius:14px;overflow:hidden;text-decoration:none;color:#221b18;display:block}.topcard img{width:100%;height:92px;object-fit:cover;display:block}.topcard b{display:block;font-size:13px;padding:6px 8px 0;line-height:1.35}.topcard span{display:block;font-size:12px;color:#963922;font-weight:700;padding:2px 8px 8px}.item.off .shot img{filter:grayscale(1);opacity:.42}.item.off .step{display:none}.item.off .shot{position:relative}.item.off .offtag{position:absolute;inset-inline-start:8px;bottom:8px;background:#7a2b22;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}.line.l-off{opacity:.75}.line.l-off .l-name{text-decoration:line-through}';
+    st.textContent = '.acccard{background:#fbf7f1;border:1px solid #e6dccf;border-radius:14px;padding:10px 12px;margin:8px 0 4px}.acccard b{display:block;color:#963922;margin-bottom:6px}.accrow{display:block;font-size:13px;color:#5c4a41;margin:4px 0;padding-inline-start:14px;position:relative}.accrow:before{content:"•";position:absolute;inset-inline-start:0;color:#963922}.cpn{margin:0 0 6px;padding:0 12px}.cpn-open{background:none;border:0;color:#963922;font:inherit;font-size:13px;font-weight:700;padding:2px 0;cursor:pointer}.cpn-open.on{color:#2e7d32}.cpn-box{display:flex;gap:6px;align-items:center;padding:6px 0}.cpn-box[hidden]{display:none}.cpn-box input{flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid #ddd3c6;font:inherit}.cpn-apply{padding:7px 12px;border-radius:10px;border:0;background:#963922;color:#fff;font:inherit;font-weight:700}.cpn-msg{font-size:12px;color:#a3271b}.cat.top h2{color:#963922}.topstrip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}.topcard{flex:0 0 132px;scroll-snap-align:start;background:#fff;border:1px solid #e6dccf;border-radius:14px;overflow:hidden;text-decoration:none;color:#221b18;display:block}.topcard img{width:100%;height:92px;object-fit:cover;display:block}.topcard b{display:block;font-size:13px;padding:6px 8px 0;line-height:1.35}.topcard span{display:block;font-size:12px;color:#963922;font-weight:700;padding:2px 8px 8px}.item.off .shot img{filter:grayscale(1);opacity:.42}.item.off .step{display:none}.item.off .shot{position:relative}.item.off .offtag{position:absolute;inset-inline-start:8px;bottom:8px;background:#7a2b22;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}.line.l-off{opacity:.75}.line.l-off .l-name{text-decoration:line-through}';
     document.head.appendChild(st);
   })();
 
@@ -219,7 +276,7 @@
   function totals() {
     var n = 0, t = 0, prov = false, lines = Object.keys(cart).map(function (k) { var l = cart[k]; l.k = k; return l; });
     lines.forEach(function (l) { n += l.qty; t += l.qty * l.price; if (l.prov) prov = true; });
-    return { n: n, t: t, prov: prov, lines: lines };
+    return { n: n, t: t, prov: prov, lines: lines, disc: couponDiscount(t) };
   }
 
   function fillAreas() {
@@ -268,7 +325,19 @@
     var sub = $('subtotal'); if (sub) sub.textContent = ar(s.t) + ' ج';
     var ft = $('feetotal'); if (ft) ft.textContent = fe !== null ? ar(fe) + ' ج' : '—';
     var fr = $('feerow'); if (fr) fr.hidden = fe === null;
-    $('total').textContent = ar(s.t + (fe || 0)) + ' ج';
+    var sum = document.querySelector('.sum');
+    var drow = document.getElementById('discrow');
+    if (sum && s.disc) {
+      if (!drow) {
+        drow = el('div', 'srow'); drow.id = 'discrow';
+        drow.appendChild(el('span', '', 'خصم الكود'));
+        var db = el('b', ''); db.id = 'discval'; drow.appendChild(db);
+        var big = sum.querySelector('.srow.big'); sum.insertBefore(drow, big || null);
+      }
+      drow.hidden = false;
+      var dv = document.getElementById('discval'); if (dv) dv.textContent = '− ' + ar(s.disc) + ' ج';
+    } else if (drow) drow.hidden = true;
+    $('total').textContent = ar(Math.max(0, s.t + (fe || 0) - s.disc)) + ' ج';
     var ic = $('items-count'); if (ic) ic.textContent = s.n ? ar(s.n) + (s.n === 1 ? ' صنف' : ' أصناف') : '';
     var fn = $('fee-note'); fn.hidden = mode !== 'توصيل' || !s.n; fn.textContent = $('area').value === '__ask' ? 'المطعم هيقولك رسوم التوصيل لمنطقتك لما يأكد الطلب.' : fe !== null ? 'رسوم التوصيل لمنطقة ' + areaName() + ': ' + ar(fe) + ' ج. المطعم بيأكد الإجمالي النهائي معاك.' : 'اختار منطقتك علشان تعرف رسوم التوصيل.';
     $('prov').hidden = !s.prov;
@@ -280,16 +349,17 @@
     var sh = document.querySelector('#sheet .sheet-head h2');
     if (sh) { sh.textContent = 'طلبك'; if (s.n) sh.appendChild(el('span', 'shcount', ar(s.n) + (s.n === 1 ? ' صنف' : ' أصناف'))); }
     var fs = $('footsum');
-    if (fs) { var fb = fs.querySelector('b'); if (fb) fb.textContent = ar(s.t + (fe || 0)) + ' ج'; }
+    if (fs) { var fb = fs.querySelector('b'); if (fb) fb.textContent = ar(Math.max(0, s.t + (fe || 0) - s.disc)) + ' ج'; }
     if (s.n !== lastN) { bump($('cart-count')); bump($('bn-count')); lastN = s.n; }
     if (s.n === 0) $('sheet').hidden = true;
     buildLink(); reorderBtn();
   }
 
   function ready() { var s = totals(); if (!s.n) return false; if (mode === 'توصيل' && (!$('area').value || (!geo && !$('address').value.trim()))) return false; return true; }
-  function orderText(lines, t) {
+  function orderText(lines, t, disc) {
     var body = lines.map(function (l) { return l.qty + ' × ' + l.name + (l.prov ? ' (سعر مبدئي)' : '') + ' = ' + (l.qty * l.price) + ' ج'; }).join('\n');
     var x = 'أهلاً، عايز أطلب من فول محمود رواش\nالفرع: ' + $('branch').value + '\nالطلب: ' + mode + '\nالدفع: ' + (pay === 'إنستاباي أو محفظة' ? 'إنستاباي أو محفظة (هستنى تأكيدكم بالإجمالي مع التوصيل وبعدها هحوّل وأبعت الإيصال)' : pay) + '\n\n' + body + '\n\n' + (areaFee() !== null ? 'الإجمالي: ' + t + ' ج\nرسوم التوصيل (' + areaName() + '): ' + areaFee() + ' ج\nالإجمالي شامل التوصيل: ' + (t + areaFee()) + ' ج' : 'الإجمالي: ' + t + ' ج (بدون التوصيل)') + (mode === 'توصيل' && $('area').value === '__ask' ? '\nالمنطقة: مش في القايمة، محتاج أعرف رسوم التوصيل' : '');
+    if (disc && COUPON && COUPON.code) x += '\nكود الخصم: ' + COUPON.code + ' (−' + disc + ' ج)';
     if ($('name').value.trim()) x += '\nالاسم: ' + $('name').value.trim();
     if ($('phone').value.trim()) x += '\nالموبايل: ' + $('phone').value.trim();
     if (mode === 'توصيل' && $('address').value.trim()) x += '\nعمارة/دور/علامة: ' + $('address').value.trim();
@@ -308,7 +378,7 @@
       return;
     }
     if (online) { a.href = '#'; a.removeAttribute('target'); }
-    else { a.href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent(orderText(s.lines, s.t)); a.target = '_blank'; }
+    else { a.href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent(orderText(s.lines, s.t, s.disc)); a.target = '_blank'; }
     var ok = ready(); a.classList.toggle('dis', !ok);
     if (online) {
       var chk = payReady();
@@ -322,7 +392,7 @@
 
   /* ---- online payment: the site asks the Worker, the Worker talks to EasyKash ---- */
   function deliveryOnline() { return PAYCFG.deliveryOnline !== false; }
-  function payTotal() { var s = totals(), fe = areaFee(); return Math.round(s.t + (mode === 'توصيل' && deliveryOnline() && fe ? fe : 0)); }
+  function payTotal() { var s = totals(), fe = areaFee(); return Math.max(0, Math.round(s.t + (mode === 'توصيل' && deliveryOnline() && fe ? fe : 0) - s.disc)); }
   function payMsg(txt, linkHref, linkText) {
     var p = $('paymsg'); if (!p) return;
     p.textContent = '';
@@ -351,6 +421,7 @@
       mode: mode === 'توصيل' ? 'delivery' : 'pickup',
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
+      coupon: COUPON && COUPON.code ? COUPON.code : '',
       customer: {
         name: $('name').value.trim(), phone: $('phone').value.trim(), email: (($('email') || {}).value || '').trim(),
         address: $('address').value.trim(), notes: $('notes').value.trim(),
@@ -465,6 +536,7 @@
       mode: mode === 'توصيل' ? 'delivery' : 'pickup',
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
+      coupon: COUPON && COUPON.code ? COUPON.code : '',
       customer: {
         name: $('name').value.trim(), phone: $('phone').value.trim(),
         address: $('address').value.trim(), notes: $('notes').value.trim(),
