@@ -46,6 +46,31 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);backgrou
 .hint{font-size:12px;color:var(--muted)}
 a{color:var(--brand)}
 @media (min-width:700px){ .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} .grid .card{margin:0} }
+/* ---- 80mm order ticket (styles live here, shown only when printing) ---- */
+.ticket{display:none;width:74mm;color:#000;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:12px;line-height:1.45}
+.ticket .tk-shop{font-size:15px;font-weight:800;text-align:center;margin:0 0 2px}
+.ticket .tk-kind{text-align:center;font-size:12px;margin:0 0 4px}
+.ticket .tk-num{text-align:center;font-size:26px;font-weight:800;margin:2px 0}
+.ticket .tk-rule{border-top:1px dashed #000;margin:5px 0}
+.ticket table{width:100%;border-collapse:collapse;margin:2px 0;table-layout:fixed}
+.ticket table td{padding:1px 0;vertical-align:top;font-size:12px}
+.ticket table.lines td.q{width:24px;text-align:center}
+.ticket table.lines td.n{word-break:break-word}
+.ticket table.lines td.a{width:50px;text-align:left;white-space:nowrap;font-size:11px}
+.ticket table.kv td.l{text-align:right;white-space:nowrap;padding-left:6px}
+.ticket table.kv td.r{text-align:left}
+.ticket .tk-total td{font-size:15px;font-weight:800}
+.ticket .tk-label{font-weight:700}
+.ticket .tk-foot{font-size:10px;text-align:center;margin-top:5px}
+body.preview{background:#fff;padding:0;margin:0}
+body.preview .wrap{display:none}
+body.preview .ticket{display:block}
+@media print{
+  @page{size:80mm 150mm;margin:3mm}
+  html,body{background:#fff;margin:0;padding:0}
+  .wrap{display:none !important}
+  .ticket{display:block !important}
+}
 </style>
 </head>
 <body>
@@ -74,6 +99,7 @@ a{color:var(--brand)}
     <div id="list"></div>
   </div>
 </div>
+<div class="ticket" id="ticket" aria-hidden="true"></div>
 <script src="pay-config.js?v=22"></script>
 <script>
 (function () {
@@ -81,12 +107,135 @@ a{color:var(--brand)}
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function $(id) { return document.getElementById(id); }
   var KEYPIN = 'rawash.kitchen.pin', KEYBR = 'rawash.kitchen.branch';
+  var KEYPRINT = 'rawash.kitchen.printed.v2';
+  var printed = {}, primed = false, queue = [], printing = false;
   var api = ((window.RAWASH_PAY || {}).api || '').replace(/\/+$/, '');
   var pin = '', branch = '', timer = null;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function hhmm(iso) { try { return new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function money(n) { return ar(Math.round(Number(n) || 0)) + ' ج'; }
+
+  /* ---------- the 80mm ticket ---------- */
+  function loadPrinted() {
+    try { (JSON.parse(localStorage.getItem(KEYPRINT) || '[]') || []).forEach(function (id) { printed[id] = 1; }); } catch (e) {}
+  }
+  function savePrinted() {
+    var ids = Object.keys(printed).slice(-400);
+    printed = {};
+    ids.forEach(function (i) { printed[i] = 1; });
+    try { localStorage.setItem(KEYPRINT, JSON.stringify(ids)); } catch (e) {}
+  }
+  function clock(iso) { try { return new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function dayText(iso) { try { return new Date(iso).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return ''; } }
+
+  function fillTicket(o) {
+    var t = $('ticket');
+    t.textContent = '';
+    function line(cls, txt) { var d = el('div', cls || '', txt); t.appendChild(d); return d; }
+    function rule() { t.appendChild(el('div', 'tk-rule')); }
+    function row(a, b, cls) {
+      var tb = el('table', 'kv' + (cls ? ' ' + cls : ''));
+      var tr = el('tr');
+      tr.appendChild(el('td', 'l', a));
+      tr.appendChild(el('td', 'r', b == null ? '' : b));
+      tb.appendChild(tr);
+      t.appendChild(tb);
+      return tb;
+    }
+
+    line('tk-shop', 'فول محمود رواش');
+    line('tk-kind', o.paid ? 'طلب مدفوع أونلاين' : 'طلب جديد');
+    line('tk-num', ar(o.number));
+    line('tk-kind', 'وقت الطلب ' + clock(o.createdAt) + ' — ' + dayText(o.createdAt));
+    rule();
+    row('الفرع', o.branch || '—');
+    row(o.mode === 'delivery' ? 'توصيل' : 'استلام من الفرع', o.mode === 'delivery' ? (o.area || '—') : '—');
+    rule();
+
+    var tbl = el('table', 'lines');
+    (o.items || []).forEach(function (it) {
+      var tr = el('tr');
+      var q = el('td', 'q', '×' + ar(it.qty));
+      var nm = el('td', 'n', it.name);
+      var am = el('td', 'a', money(it.total));
+      tr.appendChild(q); tr.appendChild(nm); tr.appendChild(am);
+      tbl.appendChild(tr);
+    });
+    t.appendChild(tbl);
+    rule();
+
+    var fee = Number(o.deliveryFee) || 0;
+    var sub = (Number(o.total) || 0) - fee;
+    if (fee) { row('إجمالي الأكل', money(sub)); row('رسوم التوصيل', money(fee)); }
+    row('الإجمالي', money(o.total), 'tk-total');
+    rule();
+    row('الدفع', o.paid ? 'مدفوع أونلاين' : (o.payMethod === 'instapay' ? 'إنستاباي / محفظة' : 'كاش عند التسليم'));
+    if (o.customer && o.customer.name) row('الاسم', o.customer.name);
+    if (o.customer && o.customer.phone) row('الموبايل', String(o.customer.phone).replace(/[^0-9+]/g, ''));
+    if (o.mode === 'delivery' && o.customer && o.customer.address) {
+      var ad = el('div', '');
+      ad.appendChild(el('span', 'tk-label', 'العنوان: '));
+      ad.appendChild(document.createTextNode(o.customer.address));
+      t.appendChild(ad);
+    }
+    if (o.customer && o.customer.notes) {
+      var nt = el('div', '');
+      nt.appendChild(el('span', 'tk-label', 'ملاحظات: '));
+      nt.appendChild(document.createTextNode(o.customer.notes));
+      t.appendChild(nt);
+    }
+    rule();
+    line('tk-foot', 'طُبع ' + clock(new Date().toISOString()));
+  }
+
+  function setPageSize() {
+    try {
+      var t = $('ticket');
+      var mm = Math.ceil(t.getBoundingClientRect().height / 3.7795) + 8;
+      if (!(mm > 40)) mm = 150;
+      if (mm > 400) mm = 400;
+      var st = document.getElementById('pageSize');
+      if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
+      st.textContent = '@page{size:80mm ' + mm + 'mm;margin:3mm}';
+    } catch (e) {}
+  }
+
+  function runQueue() {
+    if (printing || !queue.length) return;
+    printing = true;
+    var o = queue.shift();
+    fillTicket(o);
+    setPageSize();
+    var fired = false;
+    function done() {
+      if (fired) return;
+      fired = true;
+      printing = false;
+      setTimeout(runQueue, 900);
+    }
+    window.onafterprint = done;
+    try { window.print(); } catch (e) { done(); }
+    setTimeout(done, 5000);
+  }
+
+  function printOrder(o) { queue.push(o); runQueue(); }
+
+  /* New orders print once. The first look after login records what is already
+     on the board, so a reload never spits out yesterday's or earlier tickets. */
+  function autoPrint(orders) {
+    var fresh = [];
+    orders.forEach(function (o) {
+      if (printed[o.id]) return;
+      printed[o.id] = 1;
+      if (primed) fresh.push(o);
+    });
+    savePrinted();
+    if (!primed) { primed = true; return; }
+    fresh.sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+    fresh.forEach(function (o) { queue.push(o); });
+    if (fresh.length) runQueue();
+  }
 
   function gate(on) {
     $('gate').hidden = !on; $('board').hidden = on;
@@ -132,6 +281,7 @@ a{color:var(--brand)}
     orders.forEach(function (o) { if (counts[o.stage] !== undefined) counts[o.stage]++; });
     $('status').textContent = 'دلوقتي: ' + ar(counts.received) + ' جديد · ' + ar(counts.preparing) + ' بيتحضر · ' + ar(counts.ready) + ' جاهز — آخر تحديث ' + hhmm(new Date().toISOString());
 
+    autoPrint(orders);
     var list = $('list'); list.textContent = '';
     if (!orders.length) { list.appendChild(el('div', 'card empty', 'مفيش طلبات النهاردة لسه')); return; }
 
@@ -188,6 +338,9 @@ a{color:var(--brand)}
 
       var acts = el('div', 'row');
       acts.style.marginTop = '10px';
+      var pr = el('button', 'btn ghost small', 'اطبع التذكرة'); pr.type = 'button';
+      pr.onclick = function () { printOrder(o); };
+      acts.appendChild(pr);
       var nx = NEXT[o.stage];
       if (nx) {
         var b = el('button', nx[2], nx[1]); b.type = 'button';
@@ -221,6 +374,7 @@ a{color:var(--brand)}
   }
 
   /* ---- gate ---- */
+  loadPrinted();
   try { pin = localStorage.getItem(KEYPIN) || ''; branch = localStorage.getItem(KEYBR) || ''; } catch (e) {}
   if (!api) { $('status').textContent = 'الـ api مش متظبط في pay-config.js'; gate(false); }
   else if (pin) start(); else gate(true);
