@@ -199,7 +199,7 @@ a{color:var(--brand)}
         var bTog = el('button', 'btn ghost small', s.active ? 'وقّفه' : 'شغّله');
         bTog.onclick = function () { toggle(s, bTog); };
         acts.appendChild(bTog);
-        var bDel = el('button', 'btn ghost small bad', 'امسحه');
+        var bDel = el('button', 'btn small bad', 'امسحه');
         bDel.onclick = function () { removeStaff(s, bDel); };
         acts.appendChild(bDel);
         row.appendChild(acts);
