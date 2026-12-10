@@ -57,7 +57,7 @@ h1{font-size:26px;line-height:1.2;margin:12px 0 2px;letter-spacing:-.2px;font-we
 .note{margin:12px 14px 0;padding:11px 13px;background:#f7f2ea;border-radius:14px;font-size:12px;color:#6b5a4e;line-height:1.8}
 
 /* ---------- menu sections ---------- */
-section.cat{padding:0 14px 4px;scroll-margin-top:132px;content-visibility:auto;contain-intrinsic-size:auto 900px}
+section.cat{padding:0 14px 4px;scroll-margin-top:132px}
 section.cat h2{font-size:20px;margin:22px 0 2px;display:flex;align-items:center;gap:9px;letter-spacing:-.2px;font-weight:800}
 section.cat h2:before{content:"";width:4px;height:19px;border-radius:3px;background:linear-gradient(180deg,#c08a3e,#963922)}
 .sub{display:inline-block;color:#7a5a3a;background:#fbf1e0;border:1px solid #f0e0c6;border-radius:999px;font-size:11.5px;margin:6px 0 2px;padding:3px 10px}
