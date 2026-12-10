@@ -36,9 +36,6 @@
     draw(); steppers.push(draw); return s;
   }
 
-  function buildItem(it, c, prov) {
-    var card = el('article', 'item'); card.dataset.s = norm(it.name + ' ' + c.title);
-    var shot = el('div', 'shot');
   // Standing rule: no item is ever shown without a photo. If an item has no photo of its own,
   // it falls back to the plain photo of its own dish family (foul -> plain foul), never another type.
   var FAMILY = { 'foul-sandwiches': 'm/p4.jpg', 'foul-boxes': 'm/u05.jpg', 'taameya-sandwiches': 'm/p2.jpg',
@@ -46,7 +43,11 @@
     'egg-dishes': 'm/p70.jpg', 'egg-sandwiches': 'm/p28.jpg', 'grill-sandwiches': 'm/t11.jpg',
     'rolls': 'm/u09.jpg', 'side-dishes': 'm/p103.jpg', 'extra-sandwiches': 'm/p65.jpg',
     'pans': 'm/t14.jpg', 'drinks': 'm/p59.jpg' };
-    var src = it.img || FAMILY[c.id] || '';
+  function imgOf(it, c) { return it.img || FAMILY[c.id] || ''; }
+  function buildItem(it, c, prov) {
+    var card = el('article', 'item'); card.dataset.s = norm(it.name + ' ' + c.title);
+    var shot = el('div', 'shot');
+    var src = imgOf(it, c);
     if (src) { var im = el('img'); im.src = src; im.loading = 'lazy'; im.decoding = 'async'; im.alt = it.name;
       im.onload = function () { im.classList.add('ld'); }; if (im.complete && im.naturalWidth) im.classList.add('ld'); shot.appendChild(im); }
     else {
@@ -104,7 +105,7 @@
       var prov = !!(c.note && c.note.indexOf('أبريل') > -1);
       var a = el('a'); a.href = '#c-' + c.id; a.dataset.id = c.id;
       var ring = el('span', 'ring'), thumb = null;
-      for (var i = 0; i < c.items.length && !thumb; i++) if (c.items[i].img) thumb = c.items[i].img;
+      for (var i = 0; i < c.items.length && !thumb; i++) thumb = imgOf(c.items[i], c);
       if (thumb) { var ti = el('img'); ti.src = String(thumb).replace(/^m\//, ''); ti.loading = 'lazy'; ti.decoding = 'async'; ti.alt = ''; ring.appendChild(ti); }
       else { ring.className = 'ring ph'; ring.appendChild(el('b', '', c.title.replace(/[^\u0621-\u064A]/g, '').slice(0, 2))); }
       a.appendChild(ring); a.appendChild(el('span', 'lbl', c.title)); nav.appendChild(a);
@@ -499,7 +500,7 @@
     return t;
   }
   var ALL = [], IMG = {};
-  function indexMenu() { ALL = []; IMG = {}; data.categories.forEach(function (c) { var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); if (it.img) { IMG[c.id + '|' + it.name] = it.img; BREADS.forEach(function (b) { IMG[c.id + '|' + it.name + '|' + b] = it.img; }); } }); }); }
+  function indexMenu() { ALL = []; IMG = {}; data.categories.forEach(function (c) { var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); var _im = imgOf(it, c); if (_im) { IMG[c.id + '|' + it.name] = _im; BREADS.forEach(function (b) { IMG[c.id + '|' + it.name + '|' + b] = _im; }); } }); }); }
   var KW = [
     [/صيام|نباتي|نباتى|vegan/, 'veg'], [/خفيف|صحي|صحى|دايت|لايت|رجيم/, 'light'], [/شبعان|جعان|جوعان|وجبه كامله|وجبه كبيره|غدا|عشا|كبير/, 'full'],
     [/سريع|ساندوتش|سندوتش|ماشي|رول/, 'quick'], [/حلو|حلويات|نوتيلا|قشطه|عسل|سكر/, 'sweet'], [/مشروب|شاي|قهوه|عصير|اعشاب/, 'drink'], [/ارخص|رخيص|اقتصادي|ميزانيه|وفر/, 'cheap']
