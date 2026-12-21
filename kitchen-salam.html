@@ -244,7 +244,7 @@ body.preview .ticket{display:block}
     if (!primed) { primed = true; return; }
     fresh.sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
     fresh.forEach(function (o) { queue.push(o); });
-    if (fresh.length) runQueue();
+    if (fresh.length) { runQueue(); beep(); }
   }
 
   var NEXT = { received: ['preparing', 'ابدأ التحضير', 'btn'], preparing: ['ready', 'جاهز', 'btn ok'], ready: ['done', 'اتسلّم', 'btn'] };
@@ -423,11 +423,58 @@ body.preview .ticket{display:block}
       .catch(function () { btn.disabled = false; $('availstatus').textContent = 'مفيش نت — جرّب تاني'; });
   }
 
+  /* Nobody should have to watch this screen: keep polling in a background tab,
+     refresh the moment it comes back, hold the screen awake, and beep on a new
+     order so the kitchen hears it from across the room. */
+  var wakeHooked = false, wakeLock = null, AC = null;
+  function keepAwake() {
+    try {
+      if (navigator.wakeLock && !wakeLock && document.visibilityState === 'visible') {
+        navigator.wakeLock.request('screen').then(function (l) {
+          wakeLock = l;
+          l.addEventListener('release', function () { wakeLock = null; });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function wakeWatch() {
+    if (wakeHooked) { keepAwake(); return; }
+    wakeHooked = true;
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { if (token) load(); keepAwake(); }
+    });
+    window.addEventListener('focus', function () { if (token) load(); });
+    document.addEventListener('pointerdown', function () {
+      try { if (AC && AC.state === 'suspended') AC.resume(); } catch (e) {}
+    }, { once: true });
+    keepAwake();
+  }
+  function beep() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      if (!AC) AC = new C();
+      if (AC.state === 'suspended') AC.resume();
+      var t0 = AC.currentTime;
+      [0, 0.22].forEach(function (d) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(880, t0 + d);
+        g.gain.setValueAtTime(0.0001, t0 + d);
+        g.gain.exponentialRampToValueAtTime(0.3, t0 + d + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.16);
+        o.connect(g); g.connect(AC.destination);
+        o.start(t0 + d); o.stop(t0 + d + 0.18);
+      });
+    } catch (e) {}
+  }
+
   function start() {
     gate(false);
     load();
     if (timer) clearInterval(timer);
-    timer = setInterval(function () { if (!document.hidden) load(); }, 20000);
+    timer = setInterval(function () { if (token) load(); }, 20000);
+    wakeWatch();
   }
 
   function load() {
