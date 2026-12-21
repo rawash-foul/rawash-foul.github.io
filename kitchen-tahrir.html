@@ -547,10 +547,10 @@ body.preview .ticket{display:block}
 
   $('go').onclick = doLogin;
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
-  $('refresh').onclick = function () { load(); };
+  if ($('refresh')) $('refresh').onclick = function () { load(); };
   if ($('availbtn')) $('availbtn').onclick = openAvail;
   if ($('availq')) $('availq').oninput = availFilter;
-  $('logout').onclick = function () { signOut(false); };
+  if ($('logout')) $('logout').onclick = function () { signOut(false); };
   if ($('stafflink')) $('stafflink').onclick = function () { location.href = 'staff.html'; };
   if ($('branch')) $('branch').onchange = function () { branch = $('branch').value; try { localStorage.setItem(KEYBR, branch); } catch (e) {} load(); };
 })();
