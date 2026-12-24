@@ -1,0 +1,165 @@
+/* Rawash — restyle preview. Loaded only by preview.html; the live style.css is untouched.
+   Language borrowed from the reference he liked: cream page, black as the only accent,
+   big square product photos, black pill buttons, hairline cards, generous space. */
+
+:root{
+  --ink:#121212;--ink2:#6d675d;--ink3:#9a9388;--line:#e6dfd0;--bg:#F6F1E7;--card:#fff;
+  --brand:#121212;--brand2:#000;--gold:#b98a45;--wa:#1f9d63;--wa2:#17804f;
+  --r:22px;--r-sm:14px;--nav:62px;
+  --sh:none;--sh2:0 10px 30px rgba(18,18,18,.10);
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-size:15px;line-height:1.6;letter-spacing:.1px}
+
+/* ---------- header ---------- */
+.hero{background:var(--bg);color:var(--ink);padding:calc(18px + env(safe-area-inset-top)) 18px 6px}
+.hero-bg{display:none}
+.hero-in{padding-bottom:6px}
+.brandrow{gap:10px}
+.hero .logo{border-radius:50%;width:56px;height:56px;box-shadow:none;border:1px solid var(--line)}
+.install,.ghost{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:999px!important;font-weight:700!important;box-shadow:none!important}
+.kicker{color:var(--ink3);font-size:11px;letter-spacing:2.4px;text-transform:uppercase;margin:16px 0 6px}
+.hero h1{font-size:36px;line-height:1.12;letter-spacing:-1px;font-weight:800;margin:0}
+.tag{color:var(--ink2);font-size:13.5px;margin:8px 0 0}
+.shelf{margin:18px 0 0;gap:10px}
+.shelf img{width:74px;height:74px;border-radius:16px;border:1px solid var(--line);object-fit:cover}
+.herometa{margin-top:16px;gap:8px}
+.open24,.branchchip{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:999px;font-size:12px;font-weight:700;padding:7px 13px}
+.cta{margin-top:16px;gap:10px}
+.btn{border-radius:999px;min-height:50px;font-weight:800;font-size:15px;letter-spacing:.2px}
+.btn.wa{background:var(--ink);color:#fff;box-shadow:none}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.reorder,.getapp{background:#fff!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:999px!important}
+
+/* ---------- search + categories ---------- */
+.sticky{background:rgba(246,241,231,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.search{padding:12px 18px 4px}
+.search input{background:#fff;border:1px solid var(--line);border-radius:999px;min-height:48px;font-size:15px}
+.search input:focus{outline:2px solid #1212121a;border-color:var(--ink)}
+.cats{padding:12px 18px 14px;gap:10px}
+.cats a{color:var(--ink2);font-size:11px}
+.cats a .ring{width:56px;height:56px;background:#fff;padding:0;border:1px solid var(--line)}
+.cats a .ring img{border:0;border-radius:50%}
+.cats a .ring.ph{background:#fff;border:1px solid var(--line)}
+.cats a.on{color:var(--ink)}
+.cats a.on .ring{background:#121212;border-color:#121212;box-shadow:none}
+.cats a.on .ring img{opacity:.9}
+
+/* ---------- section headings ---------- */
+.cat h2,#menu h2,section h2{font-size:19px;font-weight:800;letter-spacing:-.3px;margin:26px 18px 10px}
+.cat.top h2{color:var(--ink)}
+
+/* ---------- top strip ---------- */
+.topstrip{padding:0 18px 6px;gap:12px}
+.topcard{border:1px solid var(--line);border-radius:18px;flex:0 0 148px;box-shadow:none}
+.topcard img{height:110px}
+.topcard b{font-size:13px;padding:9px 11px 0;font-weight:700}
+.topcard span{color:var(--ink);font-weight:800;padding:3px 11px 11px}
+
+/* ---------- product cards ---------- */
+.item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:none;margin:12px 18px;overflow:hidden;padding:10px 10px 4px}
+.item .shot{aspect-ratio:1/1;border-radius:16px;background:#f1ece1}
+.item.noimg .shot{aspect-ratio:1/1}
+.item .shot img{border-radius:16px}
+.item .pricepill{position:absolute;inset-inline-start:12px;bottom:12px;background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:800;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.10)}
+.item .provbadge{background:#121212;color:#fff;border-radius:999px;font-size:10px}
+.item .body{padding:12px 6px 10px}
+.item .name{font-size:15.5px;font-weight:800;letter-spacing:-.2px}
+.item .detail{color:var(--ink2);font-size:12.5px;margin-top:4px}
+.item .row{gap:10px}
+.item .opts{margin-top:10px;gap:8px}
+.item .opt{border-top:1px solid var(--line);padding-top:9px}
+.item .opt .lbl{font-size:13px;color:var(--ink2)}
+.item .opt .lbl b{color:var(--ink);font-weight:800}
+
+/* the black pill button */
+.step{gap:8px;align-items:center}
+.step .add,.step button{min-width:44px;height:44px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:20px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;box-shadow:none}
+.step button:first-child{background:transparent;color:var(--ink);border:1px solid var(--ink);min-width:44px;padding:0}
+.step .q{font-weight:800;font-size:15px;min-width:16px;text-align:center}
+
+/* ---------- suggestions / feedback / branches ---------- */
+.sug,.feedback,.branches{margin:26px 18px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.chips button,.chips a{background:#fff;border:1px solid var(--line);border-radius:999px;color:var(--ink)}
+.sugrow input{background:#fff;border:1px solid var(--line);border-radius:999px}
+.sugrow button,.aibtn{background:var(--ink);color:#fff;border-radius:999px;border:0}
+.foot{color:var(--ink3);font-size:12px;padding:26px 18px calc(var(--nav) + 96px)}
+
+/* ---------- bottom nav ---------- */
+.bottomnav{background:#121212;border-top:0;height:calc(var(--nav) + env(safe-area-inset-bottom))}
+.bottomnav button{color:#8d8a83;font-size:10.5px;font-weight:700}
+.bottomnav button.on,.bottomnav button:active{color:#fff}
+.bottomnav svg{stroke:currentColor;fill:none;stroke-width:1.8}
+.navbadge{background:#fff;color:#121212}
+
+/* ---------- sticky WhatsApp bar ---------- */
+.wabar{position:fixed;inset-inline:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;justify-content:center;gap:10px;height:52px;background:var(--wa);color:#fff;text-decoration:none;font-weight:800;font-size:15px}
+.wabar svg{width:20px;height:20px;fill:currentColor}
+.cartbar{bottom:calc(var(--nav) + 62px + env(safe-area-inset-bottom))}
+.cartbar button{background:#121212;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+
+/* ---------- side rail (wider screens) ---------- */
+.siderail{display:none}
+@media (min-width:680px){
+  .siderail{display:flex;position:fixed;inset-block:0;inset-inline-start:0;width:88px;background:#121212;flex-direction:column;align-items:center;justify-content:center;gap:26px;z-index:20}
+  .siderail a{writing-mode:vertical-rl;color:#8d8a83;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:2px}
+  .siderail a.on,.siderail a:hover{color:#fff}
+  .siderail .mark{writing-mode:vertical-rl;color:#fff;font-weight:800;font-size:22px;letter-spacing:4px;margin-bottom:14px}
+  body{padding-inline-start:88px}
+  .wabar,.bottomnav,.cartbar{inset-inline-start:88px}
+  .item{margin:12px 18px}
+}
+
+/* ---------- cart sheet ---------- */
+.sheet-inner{background:var(--bg);border-radius:26px 26px 0 0}
+.sheet-head h2{font-weight:800;letter-spacing:-.3px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:none}
+.field input,.field select,.field textarea{background:#fff;border:1px solid var(--line);border-radius:12px}
+.seg{background:#efe9dc;border-radius:999px}
+.seg button{border-radius:999px;font-weight:700;color:var(--ink2)}
+.seg button.on{background:#121212;color:#fff}
+.send,.oklink{background:#121212!important;color:#fff!important;border-radius:999px!important}
+.srow.big b{font-size:20px;font-weight:800}
+.steps .st.on{color:var(--ink);font-weight:800}
+
+/* splash off in the preview */
+#splash{display:none!important}
+
+/* the base sheet paints the hero title white for the dark photo; the photo is gone */
+.hero h1{color:var(--ink);text-shadow:none}
+.hero .tag{color:var(--ink2)}
+/* keep the last content clear of the fixed WhatsApp bar + bottom nav */
+#spacer{height:calc(var(--nav) + 72px + env(safe-area-inset-bottom))}
+
+/* steps row: the active step keeps its black pill, the label stays white */
+.steps .st.on{background:#121212;color:#fff}
+/* the install strip: same language, not a black slab */
+.installbar{background:#121212;color:#fff}
+.installbar .go{background:#fff;color:#121212;border-radius:999px;font-weight:800}
+
+/* kill the last of the old brown accents: section titles, the little bar, prices */
+section.cat h2{color:var(--ink);margin:26px 18px 6px}
+section.cat h2:before{background:#121212;width:4px;height:18px;border-radius:2px}
+.cat .count,.cat h2 span{color:var(--ink3)}
+.topcard b,.topcard span{color:var(--ink)}
+.topcard span{font-weight:800}
+.item .pricepill,.item .opt .lbl b{color:var(--ink)}
+/* a square photo pushed every card past a full screen on a phone; 4:3 keeps the look and the menu usable */
+.item .shot{aspect-ratio:4/3}
+.item .shot img{border-radius:14px}
+
+/* app.js injects its own <style> at runtime, which lands after this file; these few
+   keep the black-and-cream palette winning over it */
+section.cat h2, .cat.top h2, section.cat h2:before{color:#121212!important}
+section.cat h2:before{background:#121212!important}
+.topcard span{color:#121212!important}
+.topcard b{color:#121212!important}
+.installbar{background:#F6F1E7!important;color:#121212!important;border-bottom:1px solid #e6dfd0!important}
+.installbar .go{background:#121212!important;color:#fff!important;border-radius:999px!important}
+.acccard{background:#fff!important;border:1px solid #e6dfd0!important}
+.acccard b,.accrow:before{color:#121212!important}
+.cpn-open{color:#121212!important}
+
+/* the add button is the black pill of this design; the minus stays an outline */
+.step button.add{background:#121212!important;color:#fff!important;border:0!important;min-width:48px;height:48px;font-size:24px}
+.step button:not(.add){background:transparent!important;color:#121212!important;border:1px solid #121212!important;min-width:44px;height:44px}
