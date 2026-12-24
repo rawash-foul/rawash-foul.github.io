@@ -163,3 +163,10 @@ section.cat h2:before{background:#121212!important}
 /* the add button is the black pill of this design; the minus stays an outline */
 .step button.add{background:#121212!important;color:#fff!important;border:0!important;min-width:48px;height:48px;font-size:24px}
 .step button:not(.add){background:transparent!important;color:#121212!important;border:1px solid #121212!important;min-width:44px;height:44px}
+
+/* branch pages carry their own inline <style> after this file, so these need to win outright */
+.branchchip{background:#fff!important;color:#121212!important;border:1px solid #e6dfd0!important;backdrop-filter:none!important}
+.branchchip b{color:#121212!important}
+.open24{background:#fff!important;color:#121212!important;border:1px solid #e6dfd0!important}
+.branchlock{background:#fff!important;border:1px solid #e6dfd0!important}
+.branchlock .bl-name{color:#121212!important}
