@@ -387,16 +387,19 @@ body.preview .ticket{display:block}
     $('availstatus').textContent = 'الفرع: ' + br + ' — دوس على الصنف اللي خلص، ويدوس تاني يرجع';
     var box = $('availist'); box.textContent = '';
     m.categories.forEach(function (c) {
-      var g = el('div', 'agroup');
+      if (c.hidden) return;
+      var g = el('div', 'agroup'), shown = 0;
       g.appendChild(el('b', 'agtitle', c.title));
       c.items.forEach(function (it) {
+        if (it.hidden) return;
+        shown++;
         var k = c.id + '|' + it.name;
         var b = el('button', 'pill' + (OFFSET[k] ? ' off' : ''), it.name + (OFFSET[k] ? ' · خلص' : ''));
         b.type = 'button'; b.dataset.k = k;
         b.onclick = function () { toggleAvail(k, b); };
         g.appendChild(b);
       });
-      box.appendChild(g);
+      if (shown) box.appendChild(g);
     });
     availFilter();
   }
