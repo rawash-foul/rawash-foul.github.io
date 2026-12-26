@@ -131,6 +131,19 @@ a.ghost{display:block;text-align:center;border:1px solid var(--line);color:var(-
       var b = document.createElement('td'); b.textContent = ar(it.total) + ' ج';
       tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
     });
+    var disc = Number(o.discount) || 0;
+    if (disc > 0) {
+      if (o.subtotal !== undefined && o.subtotal !== null) {
+        var trs = document.createElement('tr');
+        var cs = document.createElement('td'); cs.textContent = 'إجمالي الأكل';
+        var ds = document.createElement('td'); ds.textContent = ar(o.subtotal) + ' ج';
+        trs.appendChild(cs); trs.appendChild(ds); tb.appendChild(trs);
+      }
+      var trd = document.createElement('tr');
+      var cd = document.createElement('td'); cd.textContent = (Number(o.autoDiscount) ? 'خصم ' + ar(Number(o.autoDiscount)) + '٪' : 'خصم');
+      var dd = document.createElement('td'); dd.textContent = '− ' + ar(disc) + ' ج';
+      trd.appendChild(cd); trd.appendChild(dd); tb.appendChild(trd);
+    }
     if (o.deliveryFee) {
       var tr2 = document.createElement('tr');
       var c = document.createElement('td'); c.textContent = 'رسوم التوصيل';

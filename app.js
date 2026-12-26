@@ -11,6 +11,16 @@
   var OFF = {};  /* items this branch has switched off: '<cat>|<item>' */
   var COUPON = load('rawash.coupon.v1', null);  /* {code, kind, value, min} */
   var ENDPOINT = '', TOKEN = '';
+  /* the automatic-discount badge, so the customer sees it before ordering */
+  (function () {
+    var p = autoPct();
+    if (!p || document.getElementById('promo')) return;
+    var host = document.querySelector('.herometa') || document.querySelector('.sticky') || document.querySelector('.hero');
+    if (!host) return;
+    var b = el('div', 'promo', 'خصم ' + ar(p) + '٪ على كل طلب من التطبيق');
+    if (host.className.indexOf('herometa') > -1) host.parentNode.insertBefore(b, host.nextSibling);
+    else host.parentNode.insertBefore(b, host);
+  })();
   var pay = 'كاش عند الاستلام';
   var ONLINE = 'اونلاين (كارت أو محفظة)';
   var PAYCFG = window.RAWASH_PAY || {};
@@ -75,6 +85,16 @@
     }
   })();
 
+  /* ---- automatic discount: a fixed % off the items subtotal, no code needed.
+     While it is on (pay-config autoDiscount > 0) the coupon box is hidden and
+     any saved coupon is dropped, so the two can never stack. ---- */
+  function autoPct() { var v = Number((window.RAWASH_PAY || {}).autoDiscount); return isFinite(v) && v > 0 ? v : 0; }
+  function autoDiscount(sub) {
+    var p = autoPct();
+    if (!p || !sub) return 0;
+    return Math.max(0, Math.min(sub, Math.round(sub * p / 100)));
+  }
+
   /* ---- coupons: a code is checked by the server, never by the browser ---- */
   function couponDiscount(sub) {
     if (!COUPON || !COUPON.code || !sub) return 0;
@@ -117,6 +137,7 @@
     var search = document.querySelector('.sticky .search');
     if (!search || document.getElementById('couponrow')) return;
     var row = el('div', 'cpn'); row.id = 'couponrow';
+    if (autoPct()) { row.hidden = true; if (COUPON) { COUPON = null; store('rawash.coupon.v1', null); } }
     var link = el('button', 'cpn-open', 'عندك كود خصم؟'); link.type = 'button';
     var box = el('div', 'cpn-box'); box.hidden = true;
     var inp = el('input'); inp.id = 'cpn-in'; inp.type = 'text'; inp.placeholder = 'اكتب الكود'; inp.autocomplete = 'off';
@@ -154,7 +175,7 @@
   }
   (function () {
     var st = document.createElement('style');
-    st.textContent = '.acccard{background:#fbf7f1;border:1px solid #e6dccf;border-radius:14px;padding:10px 12px;margin:8px 0 4px}.acccard b{display:block;color:#963922;margin-bottom:6px}.accrow{display:block;font-size:13px;color:#5c4a41;margin:4px 0;padding-inline-start:14px;position:relative}.accrow:before{content:"•";position:absolute;inset-inline-start:0;color:#963922}.cpn{margin:0 0 6px;padding:0 12px}.cpn-open{background:none;border:0;color:#963922;font:inherit;font-size:13px;font-weight:700;padding:2px 0;cursor:pointer}.cpn-open.on{color:#2e7d32}.cpn-box{display:flex;gap:6px;align-items:center;padding:6px 0}.cpn-box[hidden]{display:none}.cpn-box input{flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid #ddd3c6;font:inherit}.cpn-apply{padding:7px 12px;border-radius:10px;border:0;background:#963922;color:#fff;font:inherit;font-weight:700}.cpn-msg{font-size:12px;color:#a3271b}.cat.top h2{color:#963922}.topstrip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}.topcard{flex:0 0 132px;scroll-snap-align:start;background:#fff;border:1px solid #e6dccf;border-radius:14px;overflow:hidden;text-decoration:none;color:#221b18;display:block}.topcard img{width:100%;height:92px;object-fit:cover;display:block}.topcard b{display:block;font-size:13px;padding:6px 8px 0;line-height:1.35}.topcard span{display:block;font-size:12px;color:#963922;font-weight:700;padding:2px 8px 8px}.item.off .shot img{filter:grayscale(1);opacity:.42}.item.off .step{display:none}.item.off .shot{position:relative}.item.off .offtag{position:absolute;inset-inline-start:8px;bottom:8px;background:#7a2b22;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}.line.l-off{opacity:.75}.line.l-off .l-name{text-decoration:line-through}';
+    st.textContent = '.acccard{background:#fbf7f1;border:1px solid #e6dccf;border-radius:14px;padding:10px 12px;margin:8px 0 4px}.acccard b{display:block;color:#963922;margin-bottom:6px}.accrow{display:block;font-size:13px;color:#5c4a41;margin:4px 0;padding-inline-start:14px;position:relative}.accrow:before{content:"•";position:absolute;inset-inline-start:0;color:#963922}.cpn{margin:0 0 6px;padding:0 12px}.cpn-open{background:none;border:0;color:#963922;font:inherit;font-size:13px;font-weight:700;padding:2px 0;cursor:pointer}.cpn-open.on{color:#2e7d32}.cpn-box{display:flex;gap:6px;align-items:center;padding:6px 0}.cpn-box[hidden]{display:none}.cpn-box input{flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid #ddd3c6;font:inherit}.cpn-apply{padding:7px 12px;border-radius:10px;border:0;background:#963922;color:#fff;font:inherit;font-weight:700}.cpn-msg{font-size:12px;color:#a3271b}.cat.top h2{color:#963922}.topstrip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}.topcard{flex:0 0 132px;scroll-snap-align:start;background:#fff;border:1px solid #e6dccf;border-radius:14px;overflow:hidden;text-decoration:none;color:#221b18;display:block}.topcard img{width:100%;height:92px;object-fit:cover;display:block}.topcard b{display:block;font-size:13px;padding:6px 8px 0;line-height:1.35}.topcard span{display:block;font-size:12px;color:#963922;font-weight:700;padding:2px 8px 8px}.item.off .shot img{filter:grayscale(1);opacity:.42}.item.off .step{display:none}.item.off .shot{position:relative}.item.off .offtag{position:absolute;inset-inline-start:8px;bottom:8px;background:#7a2b22;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}.line.l-off{opacity:.75}.line.l-off .l-name{text-decoration:line-through}.okbrk{display:block;margin:6px 0 2px;font-size:13px;color:#5c4a41}.okbrk span{display:block;line-height:1.7}.promo{display:inline-flex;align-items:center;gap:7px;margin:10px 0 0;padding:7px 13px;border-radius:999px;background:#fff3e3;border:1px solid #e8c39a;color:#8a3b1e;font-size:13px;font-weight:800}.promo:before{content:"٪";display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#963922;color:#fff;font-size:11px}';
     document.head.appendChild(st);
   })();
 
@@ -278,7 +299,7 @@
   function totals() {
     var n = 0, t = 0, prov = false, lines = Object.keys(cart).map(function (k) { var l = cart[k]; l.k = k; return l; });
     lines.forEach(function (l) { n += l.qty; t += l.qty * l.price; if (l.prov) prov = true; });
-    return { n: n, t: t, prov: prov, lines: lines, disc: couponDiscount(t) };
+    return { n: n, t: t, prov: prov, lines: lines, disc: autoPct() ? autoDiscount(t) : couponDiscount(t) };
   }
 
   function fillAreas() {
@@ -332,11 +353,12 @@
     if (sum && s.disc) {
       if (!drow) {
         drow = el('div', 'srow'); drow.id = 'discrow';
-        drow.appendChild(el('span', '', 'خصم الكود'));
+        var dl = el('span', ''); dl.id = 'disclabel'; drow.appendChild(dl);
         var db = el('b', ''); db.id = 'discval'; drow.appendChild(db);
         var big = sum.querySelector('.srow.big'); sum.insertBefore(drow, big || null);
       }
       drow.hidden = false;
+      var dl2 = document.getElementById('disclabel'); if (dl2) dl2.textContent = autoPct() ? 'خصم ' + ar(autoPct()) + '٪' : 'خصم الكود';
       var dv = document.getElementById('discval'); if (dv) dv.textContent = '− ' + ar(s.disc) + ' ج';
     } else if (drow) drow.hidden = true;
     $('total').textContent = ar(Math.max(0, s.t + (fe || 0) - s.disc)) + ' ج';
@@ -360,8 +382,12 @@
   function ready() { var s = totals(); if (!s.n) return false; if (mode === 'توصيل' && (!$('area').value || (!geo && !$('address').value.trim()))) return false; return true; }
   function orderText(lines, t, disc) {
     var body = lines.map(function (l) { return l.qty + ' × ' + l.name + (l.prov ? ' (سعر مبدئي)' : '') + ' = ' + (l.qty * l.price) + ' ج'; }).join('\n');
-    var x = 'أهلاً، عايز أطلب من فول محمود رواش\nالفرع: ' + $('branch').value + '\nالطلب: ' + mode + '\nالدفع: ' + (pay === 'إنستاباي أو محفظة' ? 'إنستاباي أو محفظة (هستنى تأكيدكم بالإجمالي مع التوصيل وبعدها هحوّل وأبعت الإيصال)' : pay) + '\n\n' + body + '\n\n' + (areaFee() !== null ? 'الإجمالي: ' + t + ' ج\nرسوم التوصيل (' + areaName() + '): ' + areaFee() + ' ج\nالإجمالي شامل التوصيل: ' + (t + areaFee()) + ' ج' : 'الإجمالي: ' + t + ' ج (بدون التوصيل)') + (mode === 'توصيل' && $('area').value === '__ask' ? '\nالمنطقة: مش في القايمة، محتاج أعرف رسوم التوصيل' : '');
-    if (disc && COUPON && COUPON.code) x += '\nكود الخصم: ' + COUPON.code + ' (−' + disc + ' ج)';
+    var fe = areaFee();
+    var sum = ['إجمالي الأكل: ' + t + ' ج'];
+    if (disc > 0) sum.push((autoPct() ? 'خصم ' + autoPct() + '٪' : 'خصم الكود' + (COUPON && COUPON.code ? ' ' + COUPON.code : '')) + ': −' + disc + ' ج');
+    if (fe !== null) sum.push('رسوم التوصيل (' + areaName() + '): ' + fe + ' ج');
+    sum.push('الإجمالي: ' + Math.max(0, t + (fe || 0) - (disc || 0)) + ' ج');
+    var x = 'أهلاً، عايز أطلب من فول محمود رواش\nالفرع: ' + $('branch').value + '\nالطلب: ' + mode + '\nالدفع: ' + (pay === 'إنستاباي أو محفظة' ? 'إنستاباي أو محفظة (هستنى تأكيدكم بالإجمالي مع التوصيل وبعدها هحوّل وأبعت الإيصال)' : pay) + '\n\n' + body + '\n\n' + sum.join('\n') + (mode === 'توصيل' && $('area').value === '__ask' ? '\nالمنطقة: مش في القايمة، محتاج أعرف رسوم التوصيل' : '');
     if ($('name').value.trim()) x += '\nالاسم: ' + $('name').value.trim();
     if ($('phone').value.trim()) x += '\nالموبايل: ' + $('phone').value.trim();
     if (mode === 'توصيل' && $('address').value.trim()) x += '\nعمارة/دور/علامة: ' + $('address').value.trim();
@@ -369,6 +395,7 @@
     if ($('notes').value.trim()) x += '\nملاحظات: ' + $('notes').value.trim();
     return x;
   }
+
   function buildLink() {
     var s = totals(); var a = $('send');
     var online = pay === ONLINE;
@@ -425,6 +452,7 @@
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
       coupon: COUPON && COUPON.code ? COUPON.code : '',
+      discount: s.disc,
       customer: {
         name: $('name').value.trim(), phone: $('phone').value.trim(), email: (($('email') || {}).value || '').trim(),
         address: $('address').value.trim(), notes: $('notes').value.trim(),
@@ -507,6 +535,12 @@
     box.textContent = '';
     box.appendChild(el('b', '', 'طلبك رقم ' + ar(j.number)));
     box.appendChild(el('span', '', j.mode === 'delivery' ? ' — توصيل ' + (j.area || '') : ' — استلام من الفرع'));
+    /* the same breakdown the server computed, so the receipt matches the cart */
+    var brk = el('div', 'okbrk');
+    if (j.subtotal !== undefined && j.subtotal !== null) brk.appendChild(el('span', '', 'إجمالي الأكل: ' + ar(j.subtotal) + ' ج'));
+    if (Number(j.discount) > 0) brk.appendChild(el('span', '', (Number(j.autoDiscount) ? 'خصم ' + ar(Number(j.autoDiscount)) + '٪' : 'خصم') + ': − ' + ar(Number(j.discount)) + ' ج'));
+    if (Number(j.deliveryFee) > 0) brk.appendChild(el('span', '', 'رسوم التوصيل: ' + ar(Number(j.deliveryFee)) + ' ج'));
+    box.appendChild(brk);
     box.appendChild(el('span', 'oksum', ' الإجمالي ' + ar(j.total) + ' ج'));
     var a = el('a', 'oklink', 'تابع حالة الطلب');
     a.href = j.statusUrl; a.rel = 'noopener';
@@ -540,6 +574,7 @@
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
       coupon: COUPON && COUPON.code ? COUPON.code : '',
+      discount: s.disc,
       customer: {
         name: $('name').value.trim(), phone: $('phone').value.trim(),
         address: $('address').value.trim(), notes: $('notes').value.trim(),

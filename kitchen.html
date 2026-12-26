@@ -175,8 +175,13 @@ body.preview .ticket{display:block}
     rule();
 
     var fee = Number(o.deliveryFee) || 0;
-    var sub = (Number(o.total) || 0) - fee;
-    if (fee) { row('إجمالي الأكل', money(sub)); row('رسوم التوصيل', money(fee)); }
+    var disc = Number(o.discount) || 0;
+    var sub = (o.subtotal !== undefined && o.subtotal !== null) ? Number(o.subtotal) : (Number(o.total) || 0) - fee + disc;
+    if (fee || disc) {
+      row('إجمالي الأكل', money(sub));
+      if (disc) row((Number(o.autoDiscount) ? 'خصم ' + ar(Number(o.autoDiscount)) + '٪' : 'خصم'), '-' + money(disc));
+      if (fee) row('رسوم التوصيل', money(fee));
+    }
     row('الإجمالي', money(o.total), 'tk-total');
     rule();
     row('الدفع', o.paid ? 'مدفوع أونلاين' : (o.payMethod === 'instapay' ? 'إنستاباي / محفظة' : 'كاش عند التسليم'));
@@ -289,6 +294,11 @@ body.preview .ticket{display:block}
       });
       c.appendChild(ul);
 
+      var oFee = Number(o.deliveryFee) || 0, oDisc = Number(o.discount) || 0;
+      if (oFee || oDisc) {
+        var bd = el('div', 'meta', 'الأكل ' + money(o.subtotal) + (oDisc ? ' · ' + (Number(o.autoDiscount) ? 'خصم ' + ar(Number(o.autoDiscount)) + '٪ ' : 'خصم ') + '−' + money(oDisc) : '') + (oFee ? ' · توصيل ' + money(oFee) : ''));
+        c.appendChild(bd);
+      }
       var tot = el('div', 'total', 'الإجمالي: ' + money(o.total));
       c.appendChild(tot);
 
