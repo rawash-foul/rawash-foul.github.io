@@ -219,7 +219,7 @@
        'new' is what the restaurant wants to push this week; if it is empty we
        show the items real orders actually chose most. */
     var IDX = {};
-    data.categories.forEach(function (c) { c.items.forEach(function (it) { IDX[c.id + '|' + it.name] = { it: it, c: c }; }); });
+    data.categories.forEach(function (c) { if (c.hidden) return; c.items.forEach(function (it) { IDX[c.id + '|' + it.name] = { it: it, c: c }; }); });
     var TD = (data['new'] && data['new'].items && data['new'].items.length) ? data['new'] : data.top;
     if (TD && TD.items && TD.items.length) {
       var ts = el('section', 'cat top'); ts.id = 'c-top'; ts.dataset.id = 'top';
@@ -238,6 +238,7 @@
       menu.appendChild(ts);
     }
     data.categories.forEach(function (c) {
+      if (c.hidden) return;
       var prov = !!(c.note && c.note.indexOf('أبريل') > -1);
       var a = el('a'); a.href = '#c-' + c.id; a.dataset.id = c.id;
       var ring = el('span', 'ring'), thumb = null;
@@ -666,7 +667,7 @@
     return t;
   }
   var ALL = [], IMG = {};
-  function indexMenu() { ALL = []; IMG = {}; data.categories.forEach(function (c) { var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); var _im = imgOf(it, c); if (_im) { IMG[c.id + '|' + it.name] = _im; BREADS.forEach(function (b) { IMG[c.id + '|' + it.name + '|' + b] = _im; }); } }); }); }
+  function indexMenu() { ALL = []; IMG = {}; data.categories.forEach(function (c) { if (c.hidden) return; var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); var _im = imgOf(it, c); if (_im) { IMG[c.id + '|' + it.name] = _im; BREADS.forEach(function (b) { IMG[c.id + '|' + it.name + '|' + b] = _im; }); } }); }); }
   var KW = [
     [/صيام|نباتي|نباتى|vegan/, 'veg'], [/خفيف|صحي|صحى|دايت|لايت|رجيم/, 'light'], [/شبعان|جعان|جوعان|وجبه كامله|وجبه كبيره|غدا|عشا|كبير/, 'full'],
     [/سريع|ساندوتش|سندوتش|ماشي|رول/, 'quick'], [/حلو|حلويات|نوتيلا|قشطه|عسل|سكر/, 'sweet'], [/مشروب|شاي|قهوه|عصير|اعشاب/, 'drink'], [/ارخص|رخيص|اقتصادي|ميزانيه|وفر/, 'cheap']
@@ -810,6 +811,11 @@
   skeleton(3);
   fetch('menu.json?v=6').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;
+    /* a category the restaurant has switched off takes its items out of saved carts too */
+    var HID = {}; d.categories.forEach(function (c) { if (c.hidden) HID[c.id] = 1; });
+    var dropped = false;
+    Object.keys(cart).forEach(function (k) { if (HID[String(k).split('|')[0]]) { delete cart[k]; dropped = true; } });
+    if (dropped) store(KEY, cart);
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
     loadOff();
     $('hero-call').href = 'tel:' + hotline;
