@@ -219,7 +219,7 @@
        'new' is what the restaurant wants to push this week; if it is empty we
        show the items real orders actually chose most. */
     var IDX = {};
-    data.categories.forEach(function (c) { if (c.hidden) return; c.items.forEach(function (it) { IDX[c.id + '|' + it.name] = { it: it, c: c }; }); });
+    data.categories.forEach(function (c) { if (c.hidden) return; c.items.forEach(function (it) { if (it.hidden) return; IDX[c.id + '|' + it.name] = { it: it, c: c }; }); });
     var TD = (data['new'] && data['new'].items && data['new'].items.length) ? data['new'] : data.top;
     if (TD && TD.items && TD.items.length) {
       var ts = el('section', 'cat top'); ts.id = 'c-top'; ts.dataset.id = 'top';
@@ -239,17 +239,18 @@
     }
     data.categories.forEach(function (c) {
       if (c.hidden) return;
+      var vitems = c.items.filter(function (x) { return !x.hidden; });
       var prov = !!(c.note && c.note.indexOf('أبريل') > -1);
       var a = el('a'); a.href = '#c-' + c.id; a.dataset.id = c.id;
       var ring = el('span', 'ring'), thumb = null;
-      for (var i = 0; i < c.items.length && !thumb; i++) thumb = imgOf(c.items[i], c);
+      for (var i = 0; i < vitems.length && !thumb; i++) thumb = imgOf(vitems[i], c);
       if (thumb) { var ti = el('img'); ti.src = String(thumb).replace(/^m\//, ''); ti.loading = 'lazy'; ti.decoding = 'async'; ti.alt = ''; ring.appendChild(ti); }
       else { ring.className = 'ring ph'; ring.appendChild(el('b', '', c.title.replace(/[^\u0621-\u064A]/g, '').slice(0, 2))); }
       a.appendChild(ring); a.appendChild(el('span', 'lbl', c.title)); nav.appendChild(a);
       var sec = el('section', 'cat'); sec.id = 'c-' + c.id; sec.dataset.id = c.id;
-      var hd = el('h2', '', c.title); hd.appendChild(el('span', 'catcount', ar(c.items.length) + ' صنف')); sec.appendChild(hd);
+      var hd = el('h2', '', c.title); hd.appendChild(el('span', 'catcount', ar(vitems.length) + ' صنف')); sec.appendChild(hd);
       if (c.note) sec.appendChild(el('p', 'sub', c.note));
-      c.items.forEach(function (it) { sec.appendChild(buildItem(it, c, prov)); });
+      vitems.forEach(function (it) { sec.appendChild(buildItem(it, c, prov)); });
       menu.appendChild(sec);
     });
     var b = $('branches'); b.textContent = ''; b.appendChild(el('h2', '', 'الفروع والتواصل'));
@@ -667,7 +668,7 @@
     return t;
   }
   var ALL = [], IMG = {};
-  function indexMenu() { ALL = []; IMG = {}; data.categories.forEach(function (c) { if (c.hidden) return; var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); var _im = imgOf(it, c); if (_im) { IMG[c.id + '|' + it.name] = _im; BREADS.forEach(function (b) { IMG[c.id + '|' + it.name + '|' + b] = _im; }); } }); }); }
+  function indexMenu() { ALL = []; IMG = {}; data.categories.forEach(function (c) { if (c.hidden) return; var prov = !!(c.note && c.note.indexOf('أبريل') > -1); c.items.forEach(function (it) { if (it.hidden) return; ALL.push({ it: it, c: c, prov: prov, tags: tagsOf(it, c), s: norm(it.name), low: lowest(it) }); var _im = imgOf(it, c); if (_im) { IMG[c.id + '|' + it.name] = _im; BREADS.forEach(function (b) { IMG[c.id + '|' + it.name + '|' + b] = _im; }); } }); }); }
   var KW = [
     [/صيام|نباتي|نباتى|vegan/, 'veg'], [/خفيف|صحي|صحى|دايت|لايت|رجيم/, 'light'], [/شبعان|جعان|جوعان|وجبه كامله|وجبه كبيره|غدا|عشا|كبير/, 'full'],
     [/سريع|ساندوتش|سندوتش|ماشي|رول/, 'quick'], [/حلو|حلويات|نوتيلا|قشطه|عسل|سكر/, 'sweet'], [/مشروب|شاي|قهوه|عصير|اعشاب/, 'drink'], [/ارخص|رخيص|اقتصادي|ميزانيه|وفر/, 'cheap']
@@ -812,9 +813,9 @@
   fetch('menu.json?v=6').then(function (r) { return r.json(); }).then(function (d) {
     data = d; hotline = d.hotline;
     /* a category the restaurant has switched off takes its items out of saved carts too */
-    var HID = {}; d.categories.forEach(function (c) { if (c.hidden) HID[c.id] = 1; });
+    var HID = {}, HIDK = {}; d.categories.forEach(function (c) { if (c.hidden) { HID[c.id] = 1; return; } c.items.forEach(function (it) { if (it.hidden) HIDK[c.id + '|' + it.name] = 1; }); });
     var dropped = false;
-    Object.keys(cart).forEach(function (k) { if (HID[String(k).split('|')[0]]) { delete cart[k]; dropped = true; } });
+    Object.keys(cart).forEach(function (k) { var p = String(k).split('|'); if (HID[p[0]] || HIDK[p[0] + '|' + p[1]]) { delete cart[k]; dropped = true; } });
     if (dropped) store(KEY, cart);
     $('hero-wa').href = 'https://wa.me/2' + hotline + '?text=' + encodeURIComponent('أهلاً، عايز أطلب من فول محمود رواش');
     loadOff();
