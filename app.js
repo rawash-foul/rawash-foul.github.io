@@ -452,7 +452,7 @@
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
       coupon: COUPON && COUPON.code ? COUPON.code : '',
-      discount: s.disc,
+      discount: autoPct() ? s.disc : undefined,
       customer: {
         name: $('name').value.trim(), phone: $('phone').value.trim(), email: (($('email') || {}).value || '').trim(),
         address: $('address').value.trim(), notes: $('notes').value.trim(),
@@ -574,7 +574,7 @@
       area: mode === 'توصيل' ? $('area').value : '',
       items: s.lines.map(function (l) { return { k: l.k, qty: l.qty }; }),
       coupon: COUPON && COUPON.code ? COUPON.code : '',
-      discount: s.disc,
+      discount: autoPct() ? s.disc : undefined,
       customer: {
         name: $('name').value.trim(), phone: $('phone').value.trim(),
         address: $('address').value.trim(), notes: $('notes').value.trim(),
