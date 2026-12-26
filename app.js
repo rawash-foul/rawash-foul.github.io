@@ -599,7 +599,7 @@
     ph.addEventListener('input', run); if (ph.value) run();
   })();
   ['branch', 'name', 'phone', 'address', 'notes', 'email'].forEach(function (id) { $(id).addEventListener('input', function () { buildLink(); saveProf(); }); $(id).addEventListener('change', function () { buildLink(); saveProf(); }); });
-  Array.prototype.forEach.call(document.querySelectorAll('.seg:not(#payseg) button'), function (b) { b.onclick = function () { mode = b.dataset.m; Array.prototype.forEach.call(document.querySelectorAll('.seg:not(#payseg) button'), function (x) { x.classList.toggle('on', x === b); }); saveProf(); buildLink(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('.seg:not(#payseg) button'), function (b) { b.onclick = function () { mode = b.dataset.m; Array.prototype.forEach.call(document.querySelectorAll('.seg:not(#payseg) button'), function (x) { x.classList.toggle('on', x === b); }); saveProf(); refresh(); buildLink(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (b) { b.onclick = function () { pay = b.dataset.p; Array.prototype.forEach.call(document.querySelectorAll('#payseg button'), function (x) { x.classList.toggle('on', x === b); }); $('payinfo').hidden = pay !== 'إنستاباي أو محفظة'; payMsg(''); buildLink(); }; });
   $('paycopy').onclick = function () { var n = '01001844656'; function ok() { toast('اتنسخ الرقم'); } if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(n).then(ok, function () { toast(n); }); else { var t = document.createElement('textarea'); t.value = n; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast(n); } t.remove(); } };
   $('send').addEventListener('click', function (e) {

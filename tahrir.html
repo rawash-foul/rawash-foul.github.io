@@ -29,6 +29,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>#splash{position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:min(52vw,220px);height:auto;border-radius:28px;box-shadow:0 10px 30px rgba(150,57,34,.18);animation:sp .9s ease both}#splash b{font-size:26px;color:#963922;animation:sp .9s .15s ease both}#splash i{font-style:normal;color:#8a6b5e;font-size:14px;animation:sp .9s .3s ease both}@keyframes sp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}</style>
 <link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="restyle.css?v=1">
 <style>
 .orderok{margin:10px 0;padding:14px;border:1px solid #cfe6d2;background:#f1faf2;border-radius:16px;display:flex;flex-direction:column;gap:6px}
 .orderok b{font-size:22px;color:#963922}
@@ -52,6 +53,8 @@
 </style>
 </head>
 <body>
+<nav class="siderail" aria-label="تنقل"><span class="mark">رواش</span><a href="#" class="on">الرئيسية</a><a href="#menu">المنيو</a><a href="#branches">الفروع</a><a href="#feedback">كلمنا</a></nav>
+
 <div id="splash" aria-hidden="true"><img src="icon-512.png" alt="" width="220" height="220"><b>فول محمود رواش</b><i>رواش أصل الحكاية، من سنة ١٩١٤</i></div>
 <script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('sp')){s.remove();return}sessionStorage.setItem('sp','1')}catch(e){}var t=Date.now();function go(){setTimeout(function(){s.className='out';setTimeout(function(){s.remove()},500)},Math.max(0,900-(Date.now()-t)))}if(document.readyState==='complete')go();else window.addEventListener('load',go);setTimeout(go,3500)})();</script>
 <div class="offline" id="offline" hidden>مفيش نت دلوقتي، المنيو شغال بس الإرسال محتاج نت</div>
@@ -107,6 +110,7 @@
 <section class="branches" id="branches"></section>
 <footer class="foot">فول محمود رواش · أصل الحكاية من سنة ١٩١٤</footer>
 <div id="spacer"></div>
+<a class="wabar" id="wabar" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.4A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm-3.2 4c-.2 0-.5.1-.7.4-.3.3-.8.9-.8 1.8s.6 1.9.7 2c.1.2 1.2 2 3 2.7 1.5.6 1.8.5 2.1.4.4 0 1.2-.5 1.4-1 .2-.5.2-.9.1-1l-.6-.3c-.2-.1-1.1-.5-1.3-.6-.2-.1-.3 0-.4.1l-.6.7c-.1.1-.2.2-.4.1a5.3 5.3 0 0 1-1.5-1c-.6-.5-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.1.1-.2.2-.4 0-.1 0-.3 0-.4l-.6-1.4c-.1-.3-.3-.3-.4-.3h-.6z"/></svg>كلمنا على واتساب</a>
 <nav class="bottomnav" aria-label="تنقل سريع">
   <button type="button" id="bn-menu" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>المنيو</span></button>
   <button type="button" id="bn-sug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg><span>رشّحلي</span></button>
@@ -231,5 +235,17 @@
 <script src="areas.js?v=18"></script>
 <script src="areageo.js?v=18"></script>
 <script src="app.js?v=43"></script>
+
+<script>
+/* the sticky WhatsApp bar mirrors the hero button's link, which the app fills in */
+(function(){
+  function sync(){
+    var bar=document.getElementById('wabar'), hero=document.getElementById('hero-wa');
+    if (bar && hero && hero.getAttribute('href') && hero.getAttribute('href') !== '#') bar.setAttribute('href', hero.getAttribute('href'));
+  }
+  if (document.readyState === 'complete') setTimeout(sync, 600); else window.addEventListener('load', function(){ setTimeout(sync, 600); });
+  setTimeout(sync, 2500);
+})();
+</script>
 </body>
 </html>
