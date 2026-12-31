@@ -38,7 +38,7 @@ const DEFAULT_ORIGINS = "https://rawash-foul.github.io,https://www.rawash-foul.g
 const MAX_BODY = 20000;
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const cors = corsHeaders(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -51,7 +51,7 @@ export default {
       }
       if (path === "/api/create-payment") {
         if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
-        return await createPayment(request, env, cors);
+        return await createPayment(request, env, cors, ctx);
       }
       if (path === "/api/callback") {
         // EasyKash calls the callback URL with GET and the fields in the query
@@ -64,7 +64,7 @@ export default {
         return await status(url, env, cors);
       }
       if (path === "/api/order") {
-        if (request.method === "POST") return await createOrder(request, env, cors);
+        if (request.method === "POST") return await createOrder(request, env, cors, ctx);
         if (request.method === "GET") return await orderStatus(url, env, cors);
         return json({ error: "method_not_allowed" }, 405, cors);
       }
@@ -344,7 +344,7 @@ function buildOrder(body, env, opts) {
 
 /* ------------------------------------------------------------ create payment */
 
-async function createPayment(request, env, cors) {
+async function createPayment(request, env, cors, ctx) {
   /* Kill switch: card payment stays off until CARD_PAYMENTS is explicitly "on".
      Cash and InstaPay orders go through /api/order and are unaffected. */
   if (String(env.CARD_PAYMENTS || "off") !== "on") {
@@ -403,6 +403,8 @@ async function createPayment(request, env, cors) {
   )
     .bind(ref, number, token, day, createdAt, createdAt, "created", "received", createdAt, "online", o.amount, "EGP", o.branch, o.mode, o.area, o.fee, o.feeCash, JSON.stringify({ items: o.items, customer: o.customer, subtotal: o.subtotal, deliveryOnline: o.deliveryOnline, src, coupon: o.coupon || cp.code || "", discount: o.autoPct > 0 ? (o.discount || 0) : (cp.discount || 0), autoDiscount: o.autoPct || 0 }))
     .run();
+
+  sheetNotify(env, ctx, sheetRow(o, number, o.amount, createdAt, "card"));
 
   const site = String(env.SITE_URL || DEFAULT_SITE).replace(/\/+$/, "");
   const redirectUrl = site + "/?pay=" + encodeURIComponent(ref);
@@ -683,6 +685,47 @@ function publicOrder(order) {
   };
 }
 
+/* ------------------------------------------------------- orders Google Sheet */
+/* One POST per new order to the restaurant's own Apps Script webhook, which
+   appends a row to the "Rawash Orders" sheet. Additive: the order is already
+   saved before this runs, it never blocks the customer, and it is never retried
+   (the script always answers 200 and says ok:false inside on failure). */
+function sheetRow(o, number, total, now, pay) {
+  const c = o.customer || {};
+  const items = (o.items || []).map((i) => i.qty + " × " + i.name).join("، ");
+  const where = o.mode === "delivery" ? [o.area || "", c.address || ""].filter(Boolean).join(" — ") : "";
+  return {
+    id: String(number),
+    branch: o.branch || "",
+    name: c.name || "",
+    phone: c.phone || "",
+    address: where,
+    items,
+    total: String(total),
+    pay: pay || "cash",
+    notes: c.notes || "",
+    ts: now,
+  };
+}
+
+function sheetNotify(env, ctx, row) {
+  const url = env.ORDER_SHEET_URL;
+  if (!url || !row) return;
+  const job = fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(row),
+  })
+    .then((r) => r.text())
+    .then((t) => {
+      let j = null;
+      try { j = JSON.parse(t); } catch (e) {}
+      if (j && j.ok === false) console.error("sheet row rejected:", j.error);
+    })
+    .catch((e) => console.error("sheet post failed:", e && e.message));
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(job);
+}
+
 /* --------------------------------------------------------------- restaurant */
 
 async function notifyRestaurant(env, order, info) {
@@ -820,7 +863,7 @@ function payLabel(method) {
 }
 
 /** POST /api/order — a cash or InstaPay order. No gateway, no payment wait. */
-async function createOrder(request, env, cors) {
+async function createOrder(request, env, cors, ctx) {
   if (!env.DB) return json({ error: "not_configured", missing: ["DB (D1 binding)"] }, 503, cors);
 
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
@@ -873,6 +916,8 @@ async function createOrder(request, env, cors) {
     console.error("order insert failed:", e && e.message);
     return json({ error: "server_error", message: "مقدرناش نسجل الطلب دلوقتي — ابعت على واتساب" }, 500, cors);
   }
+
+  sheetNotify(env, ctx, sheetRow(o, number, total, now, payMethod === "instapay" ? "instapay" : "cash"));
 
   const link = statusUrl(env, number, token);
   const order = {

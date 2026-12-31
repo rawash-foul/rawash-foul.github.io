@@ -18,6 +18,7 @@ meta={
   {"type":"plain_text","name":"TELEGRAM_CHAT_ID","text":""},
   {"type":"d1","name":"DB","id":"a091fe54-6b7e-43d9-88a9-71ca343cddd4"},
   {"type":"inherit","name":"KITCHEN_PIN"},
+  {"type":"inherit","name":"ORDER_SHEET_URL"},
   {"type":"inherit","name":"EASYKASH_API_KEY"},
   {"type":"inherit","name":"EASYKASH_HMAC_SECRET"}
  ]
